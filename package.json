@@ -62,7 +62,7 @@
     "gifenc": "^1.0.3",
     "imagetracerjs": "^1.2.6",
     "libheif-js": "^1.23.5",
-    "marked": "^18.2.1",
+    "marked": "^18.3.0",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
     "svgo": "^4.1.0",
@@ -71,11 +71,11 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@axe-core/playwright": "^4.14.0",
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.1",
     "sharp": "^0.35.5",
     "typescript": "^6.0.3",
     "typescript-native": "npm:typescript@^7.0.2",
-    "wrangler": "^4.166.0"
+    "wrangler": "^4.168.0"
   }
 }
