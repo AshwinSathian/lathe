@@ -979,7 +979,7 @@ export async function docxCheck(f: In, deepImage: (name: string, bytes: Uint8Arr
   }
 
   // The body, headers, footers and notes
-  const textParts = Object.keys(z).filter((k) => /^word\/(document|header\d*|footer\d*|footnotes|endnotes)\.xml$/.test(k) || k === main);
+  const textParts = Object.keys(z).filter((k) => /^word\/(glossary\/)?(document|header\d*|footer\d*|footnotes|endnotes)\.xml$/.test(k) || k === main);
   let ins = 0, del = 0, fmt = 0, hidden = 0, anchors = 0; const changeAuthors = new Set<string>(), hiddenText: string[] = [];
   for (const p of new Set(textParts)) {
     const x = part(z, p); if (!x) continue;
@@ -1022,7 +1022,10 @@ export async function docxCheck(f: In, deepImage: (name: string, bytes: Uint8Arr
   // Embedded files and pictures
   const embedded = Object.keys(z).filter((k) => k.startsWith("word/embeddings/"));
   if (embedded.length) findings.push({ level: "needs", what: "Embedded files", detail: `${embedded.map((k) => k.split("/").pop()).join(", ")}. An embedded spreadsheet or document carries all of its own data, not just what shows on the page. Delete the object in Word, or paste it as a picture.` });
-  for (const k of Object.keys(z).filter((k) => k.startsWith("word/media/"))) {
+  // A saved preview of the first page, which can show text as it was before tracked changes were accepted.
+  const thumbs = Object.keys(z).filter((k) => /^docProps\/thumbnail\.\w+$/i.test(k));
+  if (thumbs.length) { findings.push({ level: "fixed", what: "Saved preview picture", detail: "A picture of the first page, saved when the file was last saved." }); thumbs.forEach(dropPart); }
+  for (const k of Object.keys(z).filter((k) => /\/media\/[^/]+$/.test(k))) {
     const r = await deepImage(k.split("/").pop(), z[k]);
     for (const x of r.findings) findings.push({ ...x, what: `Picture ${k.split("/").pop()}: ${x.what}` });
     if (r.bytes) z[k] = r.bytes;

@@ -1149,8 +1149,9 @@ export async function pdfCheck(f: In, p: { flattenHidden: boolean }, ctx: Ctx): 
   else if (filled) findings.push({ level: "kept", what: "Filled form fields", detail: `${plural(filled, "field")} with values, kept as you see them. Use Flatten PDF to lock them.`, tool: "flatten-pdf" });
 
   // Content that is in the file but not on the page: hidden layers, text no one can see, cropped-off areas.
-  const props = doc.catalog.lookup(PDFName.of("OCProperties")), cfg = props instanceof PDFDict ? props.lookup(PDFName.of("D")) : null, off = cfg instanceof PDFDict ? cfg.lookup(PDFName.of("OFF")) : null;
-  const hiddenLayers = off instanceof PDFArray ? off.asArray().map((r) => ctxObj.lookup(r)).filter((d): d is PDFDict => d instanceof PDFDict).map((d) => textOfObj(d.lookup(PDFName.of("Name"))) || "unnamed") : [];
+  // Every layer the default view does not provably show: listed as off, off by base state, or switched by usage rules.
+  const props = doc.catalog.lookup(PDFName.of("OCProperties")), ocgs = props instanceof PDFDict ? props.lookup(PDFName.of("OCGs")) : null;
+  const hiddenLayers = ocgs instanceof PDFArray ? ocgs.asArray().filter((r) => layerShown(doc, r) !== true).map((r) => ctxObj.lookup(r)).filter((d): d is PDFDict => d instanceof PDFDict).map((d) => textOfObj(d.lookup(PDFName.of("Name"))) || "unnamed") : [];
   const n = doc.getPageCount(), flagged = new Set<number>(), hiddenSample: string[] = [], hiddenPages = new Set<number>(), croppedPages = new Set<number>(), key = crypto.randomUUID();
   for (let i = 0; i < n; i++) {
     ctx.progress(0.1 + (0.6 * i) / n, `Reading page ${i + 1} of ${n}`);

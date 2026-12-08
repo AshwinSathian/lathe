@@ -47,12 +47,15 @@ async function imageFindings(name: string, bytes: Uint8Array, deep: boolean, ctx
   return out;
 }
 
-/** Pictures inside a Word file keep their format: metadata comes out without re-encoding, or the finding is left to the person. */
+/**
+ * Pictures inside a Word file keep their format: metadata comes out without re-encoding, or the finding is left to the person.
+ * JPEG and PNG are stripped even when nothing was found, because the reader can miss fields.
+ */
 async function strippedPicture(name: string, bytes: Uint8Array, ctx: Ctx) {
   const findings = await imageFindings(name, bytes, false, ctx), fmt = sniff(bytes);
-  if (!findings.length) return { findings };
   const clean = fmt === "jpeg" ? stripJpeg(bytes) : fmt === "png" ? (await import("./image")).stripPng(bytes) : null;
   if (clean) return { findings, bytes: clean };
+  if (!findings.length) return { findings };
   return { findings: findings.map((x) => ({ ...x, level: "needs" as const, detail: `${x.detail ?? ""} Lathe cannot remove it from this kind of picture inside a Word file. Replace the picture with a cleaned copy.`.trim() })) };
 }
 
@@ -69,19 +72,16 @@ const summary = (fs: Finding[]) => {
 
 export const shareTools: Record<string, Run> = {
   "share-check": async (files, p, ctx) => {
-    const report: string[] = [];
     const outs = await each(files, ctx, async (f): Promise<Out> => {
       ctx.progress(0.05, `Checking ${f.name}`);
       if (isPdf(f)) {
         const { pdfCheck } = await import("./pdf");
         const r = await pdfCheck(f, p, ctx);
-        report.push(lines(f.name, r.findings, "pdf"));
         return { name: `${stem(f.name)}-clean.pdf`, type: "application/pdf", bytes: r.bytes, findings: r.findings, unchecked: NOT_CHECKED.pdf, note: summary(r.findings) };
       }
       if (isDocx(f)) {
         const { docxCheck } = await import("./office");
         const r = await docxCheck(f, (name, b) => strippedPicture(name, b, ctx));
-        report.push(lines(f.name, r.findings, "docx"));
         return { name: `${stem(f.name)}-clean.docx`, type: DOCX_T, bytes: r.bytes, findings: r.findings, unchecked: NOT_CHECKED.docx, note: summary(r.findings) };
       }
       const b = await bytesOf(f);
@@ -89,16 +89,10 @@ export const shareTools: Record<string, Run> = {
       const findings = await imageFindings(f.name, b, !!p.deep, ctx);
       const { imageTools } = await import("./image");
       const [clean] = await imageTools["remove-metadata"]([f], { quality: 95 }, { ...ctx, preview: false });
-      report.push(lines(f.name, findings, "image"));
       return { ...clean, findings, unchecked: NOT_CHECKED.image + (p.deep ? "" : " Turn on looking for faces and text to check those too."), note: summary(findings) };
     });
-    if (report.length) outs.push({ name: files.length === 1 ? `${stem(files[0].name)}-sharing-report.txt` : "sharing-report.txt", type: "text/plain", text: report.join("\n\n") });
     return outs;
   },
 };
 
-const LEVEL = { fixed: "Removed", needs: "Needs you", kept: "Kept" } as const;
-function lines(name: string, fs: Finding[], kind: string) {
-  return [`${name}`, summary(fs), ...fs.map((x) => `- ${LEVEL[x.level]}: ${x.what}${x.detail ? `. ${x.detail}` : ""}`), `Not checked: ${NOT_CHECKED[kind]}`].join("\n");
-}
 export { NOT_CHECKED };

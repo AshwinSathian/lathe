@@ -7,7 +7,7 @@ A PDF, Word document or photo often carries more than it shows. [Check before sh
 1. Open [Check before sharing](https://lathe.ashwinsathian.com/share-check) and add one or more PDFs, Word files or photos.
 2. Select **Check before sharing**.
 3. Read the findings. **Removed** means the copy no longer holds it. **Needs you** means Lathe could not remove it safely, and links to the tool that can. **Kept** means it was left on purpose, such as filled-in form values you can see.
-4. Download the cleaned copy, and the report if you need a record.
+4. Download the cleaned copy. The findings stay on screen and are not saved with it, because they quote what was removed.
 
 ## What it looks for
 
@@ -20,7 +20,7 @@ A PDF, Word document or photo often carries more than it shows. [Check before sh
 ## How the cleaned copy is made
 
 - **PDF:** written as a new file holding only the current version. Pages with hidden text or cropped-off areas, and every page of a file with hidden layers, are rebuilt as images, so that text is gone. Text on other pages stays selectable. Turn off **Rebuild PDF pages that hide content as images** to keep every page as text, and the finding becomes **Needs you** with a link to Redact PDF.
-- **Word:** tracked changes are accepted, so deleted text is removed and inserted text stays. Comments, hidden text, properties, the template path and session IDs are removed. JPEG and PNG pictures lose their metadata without being re-encoded. Metadata in other picture formats is reported as **Needs you**.
+- **Word:** tracked changes are accepted, so deleted text is removed and inserted text stays. Comments, hidden text, properties, the saved preview picture, the template path and session IDs are removed. JPEG and PNG pictures always lose their metadata, without being re-encoded. Metadata in other picture formats is reported as **Needs you**.
 - **Photo:** metadata is removed. JPEG and PNG keep their compressed pixels, and other formats are saved again.
 
 ## What it does not check

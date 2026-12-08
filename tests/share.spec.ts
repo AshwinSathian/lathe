@@ -70,8 +70,10 @@ async function leakyPdf() {
 
 test("a PDF's hidden content is found, and the copy no longer holds it", async ({ page }) => {
   const pdf = await leakyPdf();
-  const [clean, report] = await check(page, [{ name: "leaky.pdf", mimeType: "application/pdf", buffer: pdf }]);
-  const found = what(clean);
+  const outs = await check(page, [{ name: "leaky.pdf", mimeType: "application/pdf", buffer: pdf }]);
+  // One cleaned copy and nothing else: a report file would carry the removed values next to it.
+  expect(outs).toHaveLength(1);
+  const [clean] = outs, found = what(clean);
   for (const w of ["fixed:Earlier versions", "fixed:Document properties", "fixed:Scripts", "fixed:Attached files", "fixed:Comments and markup", "fixed:Text you cannot see"]) expect(found).toContain(w);
   const hidden = clean.findings.find((x) => x.what === "Text you cannot see");
   expect(hidden.detail).toContain("Page 1 ");
@@ -87,7 +89,6 @@ test("a PDF's hidden content is found, and the copy no longer holds it", async (
   expect(now[0]).not.toContain("WHITEOUT"); expect(now[0]).not.toContain("UNDERBOX");
   // Page 2 had nothing hidden, so it keeps its text, small print included.
   expect(now[1]).toContain("Visible second page"); expect(now[1]).toContain("Fine print");
-  expect(report.text).toContain("Not checked:");
   await expect(page.locator(".findings li.fixed")).toHaveCount(clean.findings.filter((x) => x.level === "fixed").length);
 });
 
@@ -95,6 +96,25 @@ test("with page rebuilding off, hidden text is left for the person and named", a
   const [clean] = await check(page, [{ name: "leaky.pdf", mimeType: "application/pdf", buffer: await leakyPdf() }], { flattenHidden: false });
   expect(what(clean)).toContain("needs:Text you cannot see");
   await expect(page.locator(".findings li.needs a[href='/redact-pdf']")).toBeVisible();
+});
+
+test("a layer that is off by the default view's base state is found and removed", async ({ page }) => {
+  const d = await PDFDocument.create(), f = await d.embedFont(StandardFonts.Helvetica), p = d.addPage([300, 200]);
+  p.drawText("Shown text", { x: 20, y: 150, size: 12, font: f });
+  // Not listed as OFF: hidden only because the base state is OFF and the layer is not listed as ON.
+  const ocg = d.context.register(d.context.obj({ Type: "OCG", Name: PDFString.of("Draft notes") }));
+  d.catalog.set(PDFName.of("OCProperties"), d.context.obj({ OCGs: [ocg], D: { BaseState: "OFF", ON: [] } }));
+  const res = p.node.Resources(), fontKey = (res.lookup(PDFName.of("Font")) as any).keys()[0].asString();
+  res.set(PDFName.of("Properties"), d.context.obj({ oc1: ocg }));
+  p.node.addContentStream(d.context.register(d.context.stream(`/OC /oc1 BDC BT ${fontKey} 12 Tf 20 80 Td (LAYERSECRET) Tj ET EMC`)));
+  const pdf = Buffer.from(await d.save({ useObjectStreams: false }));
+  const [clean] = await check(page, [{ name: "layers.pdf", mimeType: "application/pdf", buffer: pdf }]);
+  expect(await pdfText(page, pdf)).toEqual([expect.stringContaining("LAYERSECRET")]);
+  expect(what(clean)).toContain("fixed:Hidden layers");
+  expect(clean.findings.find((x) => x.what === "Hidden layers").detail).toContain("Draft notes");
+  // With a hidden layer, every page is rebuilt from what shows, so the layer's text is nowhere in the copy.
+  expect(holds(await everything(pdf), "LAYERSECRET")).toBe(true);
+  expect(holds(await everything(buf(clean)), "LAYERSECRET")).toBe(false);
 });
 
 test("a Word file loses its tracked changes, comments, hidden text, properties and photo location", async ({ page }) => {
@@ -109,15 +129,17 @@ test("a Word file loses its tracked changes, comments, hidden text, properties a
     "word/settings.xml": enc(`<?xml version="1.0"?><w:settings ${W}><w:attachedTemplate r:id="rT"/><w:rsids><w:rsidRoot w:val="00A1"/><w:rsid w:val="00A1"/><w:rsid w:val="00B2"/></w:rsids></w:settings>`),
     "word/_rels/settings.xml.rels": enc(`<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rT" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/attachedTemplate" Target="file:///C:/Users/jsmith/Templates/Board.dotx" TargetMode="External"/></Relationships>`),
     "word/media/photo.jpg": new Uint8Array(readFileSync("tests/fixtures/photo.jpg")),
+    "docProps/thumbnail.jpeg": new Uint8Array(readFileSync("tests/fixtures/photo.jpg")),
   };
   const rels = new TextDecoder().decode(files["word/_rels/document.xml.rels"]).replace("</Relationships>", '<Relationship Id="rC" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments" Target="comments.xml"/><Relationship Id="rSet" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/><Relationship Id="rP" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/photo.jpg"/></Relationships>');
   files["word/_rels/document.xml.rels"] = enc(rels);
   const [clean] = await check(page, [{ name: "board.docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", buffer: Buffer.from(zipSync(files)) }]);
   const found = what(clean);
-  for (const w of ["fixed:Document properties", "fixed:Application properties", "fixed:Tracked changes", "fixed:Comments", "fixed:Hidden text", "fixed:Template location", "fixed:Editing session IDs", "fixed:Picture photo.jpg: Where it was taken"]) expect(found).toContain(w);
+  for (const w of ["fixed:Document properties", "fixed:Application properties", "fixed:Tracked changes", "fixed:Comments", "fixed:Hidden text", "fixed:Template location", "fixed:Editing session IDs", "fixed:Picture photo.jpg: Where it was taken", "fixed:Saved preview picture"]) expect(found).toContain(w);
   expect(clean.findings.find((x) => x.what === "Template location").detail).toContain("jsmith");
   const z = unzipSync(new Uint8Array(buf(clean))), t = (p: string) => (z[p] ? new TextDecoder().decode(z[p]) : "");
   expect(t("docProps/core.xml")).not.toContain("Jane Smith"); expect(t("docProps/core.xml")).not.toContain("Raj Patel");
+  expect(z["docProps/thumbnail.jpeg"]).toBeUndefined();
   expect(t("docProps/app.xml")).not.toContain("Acme"); expect(z["word/comments.xml"]).toBeUndefined();
   expect(t("word/_rels/document.xml.rels")).not.toContain("comments.xml");
   const doc = t("word/document.xml");
