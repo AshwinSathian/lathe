@@ -1,13 +1,14 @@
 // Scanning with the camera: a fake camera films a page, and Lathe outlines it and takes the photo once it is still.
 import { test, expect } from "./fixture";
-import { writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { a4 } from "./setup";
 
 test.skip(({ browserName }) => browserName !== "chromium", "Only Chromium can play a file as a fake camera.");
 // A fake camera that films a page lying on a desk, from a file Chromium plays in a loop.
-const cam = join(tmpdir(), "lathe-scan-camera.y4m");
+// A private directory, so no other user can swap the file the browser is told to play.
+const cam = join(mkdtempSync(join(tmpdir(), "lathe-cam-")), "page.y4m");
 function y4m() {
   const W = 640, H = 480, c = a4(W, H, 0.35, 0.1, 0.05, 0.4), inside = (x: number, y: number) => c.every((p, i) => { const n = c[(i + 1) % 4]; return (n[0] - p[0]) * (y - p[1]) - (n[1] - p[1]) * (x - p[0]) >= 0; });
   const Y = Buffer.alloc(W * H), UV = Buffer.alloc((W / 2) * (H / 2) * 2, 128);

@@ -6,6 +6,7 @@ import { findSensitive, KINDS, labelOf } from "./pii";
 const DOCX_T = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const isPdf = (f: In) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
 const isDocx = (f: In) => f.type === DOCX_T || /\.docx$/i.test(f.name);
+const isVideo = (f: In) => f.type.startsWith("video/") || /\.(mp4|m4v|mov|mkv|webm)$/i.test(f.name);
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 const fmtDate = (v: unknown) => (v instanceof Date && !isNaN(+v) ? v.toISOString().slice(0, 16).replace("T", " ") : String(v));
@@ -84,8 +85,13 @@ export const shareTools: Record<string, Run> = {
         const r = await docxCheck(f, (name, b) => strippedPicture(name, b, ctx));
         return { name: `${stem(f.name)}-clean.docx`, type: DOCX_T, bytes: r.bytes, findings: r.findings, unchecked: NOT_CHECKED.docx, note: summary(r.findings) };
       }
+      if (isVideo(f)) {
+        const { videoTools } = await import("./video");
+        const [o] = await videoTools["remove-video-metadata"]([f], {}, ctx);
+        return { ...o, note: summary(o.findings ?? []) };
+      }
       const b = await bytesOf(f);
-      if (!sniff(b) && !/^image\//.test(f.type)) throw new Say(`${f.name} is not a PDF, Word document or picture.`);
+      if (!sniff(b) && !/^image\//.test(f.type)) throw new Say(`${f.name} is not a PDF, Word document, picture or video.`);
       const findings = await imageFindings(f.name, b, !!p.deep, ctx);
       const { imageTools } = await import("./image");
       const [clean] = await imageTools["remove-metadata"]([f], { quality: 95 }, { ...ctx, preview: false });

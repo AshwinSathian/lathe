@@ -60,9 +60,9 @@ if (spindle) {
     if (!files.length) return;
     const isPdf = (f: File) => f.type === "application/pdf" || /\.pdf$/i.test(f.name), pdfs = files.filter(isPdf).length, heic = files.some((f) => /\.hei[cf]$/i.test(f.name) || /hei[cf]/.test(f.type)), svg = files.every((f) => /\.svg$/i.test(f.name));
     const every = (re: RegExp) => files.every((f) => re.test(f.name));
-    const ids = every(/\.docx$/i) ? ["word-to-pdf", "word-to-markdown", "share-check"] : every(/\.(xlsx|csv|tsv)$/i) ? ["excel-to-pdf"] : pdfs === files.length ? (pdfs > 1 ? ["merge-pdf", "compress-pdf", "protect-pdf", "organize-pdf", "pdf-metadata", "watermark-pdf"] : ["compress-pdf", "organize-pdf", "split-pdf", "protect-pdf", "share-check", "pdf-to-images", "pdf-to-text", "sign-pdf", "redact-pdf"])
+    const ids = every(/\.(mp4|m4v|mov|mkv|webm)$/i) ? ["remove-video-metadata", "share-check", "trim-video", "extract-audio", "convert-video"] : every(/\.docx$/i) ? ["word-to-pdf", "word-to-markdown", "share-check"] : every(/\.(xlsx|csv|tsv)$/i) ? ["excel-to-pdf"] : pdfs === files.length ? (pdfs > 1 ? ["merge-pdf", "compress-pdf", "protect-pdf", "organize-pdf", "pdf-metadata", "watermark-pdf"] : ["compress-pdf", "organize-pdf", "split-pdf", "protect-pdf", "share-check", "pdf-to-images", "pdf-to-text", "sign-pdf", "redact-pdf"])
       : pdfs ? ["images-to-pdf"] : svg ? ["optimize-svg", "svg-to-png", "convert-image"]
-      : [...(heic ? ["heic-to-jpg", "heic-to-png"] : []), "compress-image", "convert-image", "resize-image", ...(files.length > 1 ? ["images-to-pdf", "collage", "make-gif"] : ["crop-image", "remove-background", "adjust-image", "share-check", "remove-metadata", "ocr-image"])];
+      : [...(heic ? ["heic-to-jpg", "heic-to-png"] : []), "compress-image", "convert-image", "resize-image", ...(files.length > 1 ? ["images-to-pdf", "scan-to-pdf", "collage", "make-gif"] : ["crop-image", "scan-to-pdf", "remove-background", "adjust-image", "share-check", "remove-metadata", "ocr-image"])];
     if (pdfs && pdfs !== files.length) { const pics = files.filter((f) => !isPdf(f)); files = pics; }
     const all = await list(), box = $("#route");
     const size = files.reduce((a, f) => a + f.size, 0), kb = size < 1048576 ? `${Math.max(1, Math.round(size / 1024))} KB` : `${(size / 1048576).toFixed(1)} MB`;

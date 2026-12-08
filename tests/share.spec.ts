@@ -161,6 +161,14 @@ test("a photo's location and camera are named and removed", async ({ page }) => 
   expect(await exifr.gps(buf(clean)).catch(() => undefined)).toBeFalsy();
 });
 
+test("a video's location is found and the copy has none", async ({ page }) => {
+  const [clean] = await check(page, [{ name: "phone.mov", mimeType: "video/quicktime", buffer: readFileSync("tests/fixtures/phone.mov") }]);
+  expect(what(clean)).toEqual(expect.arrayContaining(["fixed:Where it was recorded", "fixed:Phone or camera"]));
+  expect(clean.name).toBe("phone-clean.mov");
+  expect(buf(clean).includes(Buffer.from("51.5007"))).toBe(false);
+  await expect(page.locator(".unchecked")).toContainText("faces, number plates");
+});
+
 test("a clean file is not called safe", async ({ page }) => {
   const d = await PDFDocument.create(); d.addPage([200, 200]);
   const [clean] = await check(page, [{ name: "plain.pdf", mimeType: "application/pdf", buffer: Buffer.from(await d.save({ updateFieldAppearances: false })) }]);
