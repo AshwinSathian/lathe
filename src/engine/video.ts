@@ -1,12 +1,12 @@
 // Video and audio without re-encoding: every tool here copies the compressed packets into a new container, so quality
 // is unchanged, it works in every browser, and a long video takes seconds rather than minutes.
-import { Say, bytesOf, eachFile as each, stem, type Ctx, type Finding, type In, type Out, type Run } from "./core";
+import { Say, eachFile as each, stem, type Ctx, type Finding, type In, type Out, type Run } from "./core";
 
 const mb = () => import("mediabunny");
 type MB = Awaited<ReturnType<typeof mb>>;
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
-export const clock = (s: number) => { const m = Math.floor(s / 60), r = s - m * 60; return `${m}:${r < 10 ? "0" : ""}${r.toFixed(1)}`; };
+export const clock = (s: number) => { const t = Math.round(s * 10) / 10, m = Math.floor(t / 60), r = t - m * 60; return `${m}:${r < 10 ? "0" : ""}${r.toFixed(1)}`; };
 /** Reads 75, 1:15, 1:15.5 or 0:01:15 as seconds. Blank is null. */
 export function seconds(v: unknown): number | null {
   const t = String(v ?? "").trim(); if (!t) return null;
@@ -52,13 +52,15 @@ async function copy(m: MB, input: InstanceType<MB["Input"]>, format: InstanceTyp
 
 /* What a video says about where, when and on what it was recorded. */
 
+// Matched against the key without its vendor prefix, so "quicktime" in Apple's keys cannot match "time".
 const KEYS: [RegExp, string][] = [
-  [/location|©xyz|xyz$|gps/i, "Where it was recorded"],
+  [/location|©xyz|xyz$|gps|loci/i, "Where it was recorded"],
+  [/author|artist|©aut|©ART|owner|copyright|cprt/i, "Names"],
   [/make|model|©mak|©mod|manufacturer|device|camera/i, "Phone or camera"],
   [/software|©swr|encoder|©too|version/i, "Software"],
-  [/date|©day|creationdate|time/i, "When it was recorded"],
-  [/author|artist|©aut|©ART|owner|copyright|cprt/i, "Names"],
+  [/date|©day|\btime\b|creation_?time/i, "When it was recorded"],
 ];
+const bare = (k: string) => k.replace(/^com\.(apple\.quicktime|android)\./i, "");
 /** Telemetry and sensor tracks that cameras add beside the picture and sound, by their codec or handler tag. */
 const DATA_TRACKS: [string, string][] = [["gpmd", "GoPro telemetry, which includes GPS"], ["mebx", "Apple timed metadata, such as location and orientation over time"], ["camm", "Camera motion data"], ["djmd", "DJI flight data, which includes GPS"], ["tx3g", "A text track, which drones use for position and height"]];
 
@@ -74,21 +76,26 @@ async function videoFindings(f: In, m: MB, input: InstanceType<MB["Input"]>): Pr
   }
   for (const [k, v] of Object.entries(raw)) {
     const val = typeof v === "string" ? v : v instanceof Date ? v.toISOString().slice(0, 16).replace("T", " ") : typeof v === "number" ? String(v) : "";
-    const hit = KEYS.find(([re]) => re.test(k)); if (hit && val.trim()) add(hit[1], val.trim().slice(0, 80));
+    const hit = KEYS.find(([re]) => re.test(bare(k))); if (hit && val.trim()) add(hit[1], val.trim().slice(0, 80));
   }
   for (const [k, label] of [["artist", "Names"], ["title", "Title and comments"], ["comment", "Title and comments"], ["description", "Title and comments"]] as const) if (typeof (tags as any)[k] === "string" && (tags as any)[k].trim()) add(label, (tags as any)[k].trim().slice(0, 80));
   if ((tags as any).date instanceof Date) add("When it was recorded", (tags as any).date.toISOString().slice(0, 16).replace("T", " "));
   // The container's header and index sit at one end of the file. Location strings that the reader does not surface,
   // such as Android's, are found there by their ISO 6709 shape.
-  const b = await bytesOf(f), span = 8 << 20, ends = new TextDecoder("latin1").decode(b.subarray(0, span)) + new TextDecoder("latin1").decode(b.subarray(Math.max(span, b.length - span)));
+  // Only the two ends are read, so a video of several gigabytes is never loaded whole.
+  const span = 8 << 20, size = f.blob.size, part = async (a: number, z: number) => new TextDecoder("latin1").decode(new Uint8Array(await f.blob.slice(a, z).arrayBuffer()));
+  const ends = (await part(0, Math.min(span, size))) + (size > span ? await part(Math.max(span, size - span), size) : "");
   const iso = ends.match(/[+-]\d{1,2}\.\d{3,}[+-]\d{1,3}\.\d{3,}/);
   if (iso && !named["Where it was recorded"]) add("Where it was recorded", iso[0]);
   if (named["Where it was recorded"]) out.push({ level: "fixed", what: "Where it was recorded", detail: `${named["Where it was recorded"].join("; ")}. That is usually close enough to find a home.` });
   for (const label of ["Phone or camera", "Names", "When it was recorded", "Software", "Title and comments"]) if (named[label]) out.push({ level: "fixed", what: label, detail: named[label].join("; ") });
-  const data = DATA_TRACKS.filter(([tag]) => ends.includes(tag));
+  // Track tags are looked for only inside the movie header, not in compressed picture data where four letters can occur by chance.
+  const moovAt = ends.indexOf("moov"), moovLen = moovAt >= 4 ? ((ends.charCodeAt(moovAt - 4) << 24) | (ends.charCodeAt(moovAt - 3) << 16) | (ends.charCodeAt(moovAt - 2) << 8) | ends.charCodeAt(moovAt - 1)) >>> 0 : 0;
+  const header = moovLen > 8 ? ends.slice(moovAt - 4, moovAt - 4 + moovLen) : "";
+  const data = DATA_TRACKS.filter(([tag]) => header.includes(tag));
   if (data.length) out.push({ level: "fixed", what: "Sensor data tracks", detail: `${data.map(([, d]) => d).join(". ")}. The copy keeps only picture and sound.` });
   if ((tags as any).images?.length) out.push({ level: "fixed", what: "Cover pictures", detail: plural((tags as any).images.length, "picture") });
-  const other = Object.keys(raw).filter((k) => !KEYS.some(([re]) => re.test(k))).length;
+  const other = Object.keys(raw).filter((k) => !KEYS.some(([re]) => re.test(bare(k)))).length;
   if (!out.length && other) out.push({ level: "fixed", what: "Other metadata", detail: plural(other, "field") });
   return out;
 }

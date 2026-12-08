@@ -2,6 +2,7 @@
 import { test, expect, type Page } from "./fixture";
 import { readFileSync } from "node:fs";
 import { ALL_FORMATS, BufferSource, Input } from "mediabunny";
+import { clock, seconds } from "../src/engine/video";
 
 const fixture = (n: string) => ({ name: n, mimeType: n.endsWith(".mov") ? "video/quicktime" : "video/mp4", buffer: readFileSync(`tests/fixtures/${n}`) });
 type O = { name: string; type: string; b64: string; note: string; findings?: { level: string; what: string; detail?: string }[] };
@@ -56,6 +57,12 @@ test("a trim plays from exactly the chosen start without re-encoding, and drops 
   const p = await probe(bytes(o));
   expect(p.duration).toBeCloseTo(1.7, 1);
   expect(holds(bytes(o), "51.5007")).toBe(false);
+});
+
+test("every time the trim buttons write can be read back", () => {
+  // Rounding happens before padding, or 9.96 s would print as 0:010.0.
+  for (const t of [0, 9.94, 9.96, 59.97, 61.04, 3599.99]) expect(Math.abs(seconds(clock(t)) - t)).toBeLessThanOrEqual(0.05 + 1e-9);
+  expect(clock(9.96)).toBe("0:10.0");
 });
 
 test("trim times are checked before anything runs", async ({ page }) => {

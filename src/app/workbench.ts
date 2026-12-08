@@ -314,7 +314,7 @@ async function showPdf(f: In | Out, blob?: Blob) {
 }
 
 let videoUrl = "";
-const clock = (s: number) => { const m = Math.floor(s / 60), r = s - m * 60; return `${m}:${r < 10 ? "0" : ""}${r.toFixed(1)}`; };
+const clock = (s: number) => { const t = Math.round(s * 10) / 10, m = Math.floor(t / 60), r = t - m * 60; return `${m}:${r < 10 ? "0" : ""}${r.toFixed(1)}`; };
 function showVideo(f: In) {
   if (videoUrl) URL.revokeObjectURL(videoUrl);
   videoUrl = URL.createObjectURL(f.blob);

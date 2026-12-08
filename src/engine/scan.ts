@@ -326,6 +326,7 @@ export const scanTools: Record<string, Run> = {
       const P = q.map(([x, y]) => [x * img.width, y * img.height]), len = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
       const aspect = snapAspect(aspectOf(q, img.width, img.height)), tall = Math.max(len(P[0], P[3]), len(P[1], P[2])), wide = Math.max(len(P[0], P[1]), len(P[3], P[2]));
       let H = Math.max(tall, wide / aspect), W = H * aspect; const k = Math.min(1, 4600 / Math.max(W, H)); W = Math.max(16, Math.round(W * k)); H = Math.max(16, Math.round(H * k));
+      if (!(W >= 16 && H >= 16)) throw new Say(`The corners on ${f.name} enclose no page. Drag them apart, or use the whole photo.`);
       let page = turn(warp(img, q, W, H, q.every(([x, y], j) => x === WHOLE[j][0] && y === WHOLE[j][1]) ? 0 : 0.006), p.turns?.[f.id] ?? 0);
       at(0.3, "Cleaning");
       const mode = p.mode === "auto" ? (colourful(flatten(page)) ? "color" : "bw") : p.mode;

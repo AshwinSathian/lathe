@@ -31,3 +31,16 @@ test("the camera outlines the page and takes the photo once it is held still", a
   await expect(page.locator(".tray .file")).toHaveCount(1);
   await expect(page.locator(".frame .qh")).toHaveCount(4);
 });
+
+test("Escape straight away closes the camera, and no photo is taken afterwards", async ({ page }) => {
+  await page.goto("/scan-to-pdf");
+  // Counts live camera tracks, so a stream left running after the dialog closes is caught.
+  await page.evaluate(() => { const g = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); (window as any).__tracks = []; navigator.mediaDevices.getUserMedia = async (c) => { const s = await g(c); (window as any).__tracks.push(...s.getTracks()); return s; }; });
+  await page.getByRole("button", { name: "Scan with camera" }).click();
+  await expect(page.getByRole("dialog", { name: "Scan with camera" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog.camera")).toHaveCount(0);
+  await page.waitForTimeout(2500);
+  expect(await page.evaluate(() => (window as any).__tracks.filter((t: MediaStreamTrack) => t.readyState === "live").length)).toBe(0);
+  await expect(page.locator(".tray .file")).toHaveCount(0);
+});

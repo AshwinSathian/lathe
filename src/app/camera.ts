@@ -33,8 +33,24 @@ export async function scanWithCamera(say: (m: string) => void): Promise<File[] |
   const dialog = el("dialog", { className: "camera", "aria-label": "Scan with camera" }, view, hint, bar) as HTMLDialogElement;
   document.body.append(dialog); dialog.showModal(); done.focus();
 
-  await video.play().catch(() => {});
-  await new Promise((r) => (video.videoWidth ? r(0) : video.addEventListener("loadedmetadata", r, { once: true })));
+  // Closing works from the moment the dialog shows, so the camera is never left on, whichever way the person leaves.
+  let tick = 0, closed = false, pending: Promise<void> | null = null, finish: (f: File[]) => void;
+  const finished = new Promise<File[]>((r) => (finish = r));
+  const close = async () => {
+    if (closed) return; closed = true; clearInterval(tick);
+    await pending; // A photo already being taken still counts.
+    stream.getTracks().forEach((t) => t.stop()); dialog.close(); dialog.remove(); finish(shots);
+  };
+  done.onclick = close;
+  dialog.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
+  // A camera that is unplugged or taken by another app ends the session with what was taken so far.
+  track.addEventListener("ended", close);
+
+  try {
+    await video.play().catch(() => {});
+    await new Promise((r) => (video.videoWidth ? r(0) : video.addEventListener("loadedmetadata", r, { once: true })));
+  } catch { close(); }
+  if (closed) return finished;
   view.style.setProperty("--ar", String(video.videoWidth / video.videoHeight));
 
   // Detection runs on a small copy of each frame, a few times a second.
@@ -44,8 +60,8 @@ export async function scanWithCamera(say: (m: string) => void): Promise<File[] |
   const history: (Quad | null)[] = []; let armed = true, taking = false, last: Quad | null = null;
   const moved = (a: Quad, b: Quad) => Math.max(...a.map((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1])));
   const area = (q: Quad) => Math.abs(q.reduce((s, p, i) => { const n = q[(i + 1) % 4]; return s + p[0] * n[1] - n[0] * p[1]; }, 0)) / 2;
-  const tick = setInterval(() => {
-    if (taking || video.readyState < 2) return;
+  tick = window.setInterval(() => {
+    if (closed || taking || video.readyState < 2) return;
     sc.drawImage(video, 0, 0, small.width, small.height);
     const q = detectPage(sc.getImageData(0, 0, small.width, small.height));
     history.push(q); if (history.length > HOLD) history.shift();
@@ -58,8 +74,9 @@ export async function scanWithCamera(say: (m: string) => void): Promise<File[] |
     if (steady && armed && autoBox.checked) take(q);
   }, 130);
 
-  async function take(q: Quad | null) {
-    if (taking) return; taking = true; shutter.disabled = true;
+  function take(q: Quad | null) { if (!taking && !closed) pending = shoot(q); }
+  async function shoot(q: Quad | null) {
+    taking = true; shutter.disabled = true;
     try {
       let blob: Blob | null = null;
       // A still photo uses the camera's full resolution, which is often far above the video's.
@@ -78,11 +95,5 @@ export async function scanWithCamera(say: (m: string) => void): Promise<File[] |
   }
   shutter.onclick = () => take(history[history.length - 1] ?? null);
 
-  return new Promise((resolve) => {
-    const close = () => { clearInterval(tick); stream.getTracks().forEach((t) => t.stop()); dialog.close(); dialog.remove(); resolve(shots); };
-    done.onclick = close;
-    dialog.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
-    // A camera that is unplugged or taken by another app ends the session with what was taken so far.
-    track.addEventListener("ended", close);
-  });
+  return finished;
 }
