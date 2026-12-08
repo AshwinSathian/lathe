@@ -626,6 +626,25 @@ function disclosed(tools: Record<string, Run>) {
   return tools;
 }
 
+/**
+ * Lays OCR words over a page as invisible text, so the page looks the same and can be searched and selected.
+ * `at` is where the read image sits on the page, in points, and its size in pixels. Returns the number of words placed.
+ */
+export function textLayer(pg: PDFPage, font: PDFFont, words: { text: string; x0: number; y0: number; x1: number; y1: number }[], at: { x: number; y: number; w: number; h: number; px: number; py: number }, lost: Set<string>) {
+  const key = pg.node.newFontDictionary("OcrF", font.ref), sx = at.w / at.px, sy = at.h / at.py;
+  const ops: PDFOperator[] = [PDFOperator.of("BT" as any), PDFOperator.of("Tr" as any, [PDFNumber.of(3)])]; let n = 0;
+  for (const w of words) {
+    const bad = unsupported(font, w.text); bad.forEach((x) => lost.add(x));
+    const t = [...w.text.normalize("NFC")].filter((x) => x >= " " && !bad.includes(x)).join(""); if (!t.trim()) continue;
+    const size = Math.max(1, (w.y1 - w.y0) * sy), wide = font.widthOfTextAtSize(t, size), target = (w.x1 - w.x0) * sx;
+    ops.push(PDFOperator.of("Tf" as any, [key, PDFNumber.of(size)]), PDFOperator.of("Tz" as any, [PDFNumber.of(wide ? (target / wide) * 100 : 100)]), PDFOperator.of("Tm" as any, [1, 0, 0, 1, at.x + w.x0 * sx, at.y + at.h - w.y1 * sy].map((x) => PDFNumber.of(x))), PDFOperator.of("Tj" as any, [font.encodeText(t)]));
+    n++;
+  }
+  ops.push(PDFOperator.of("ET" as any));
+  pg.pushOperators(...ops);
+  return n;
+}
+
 export const pdfTools: Record<string, Run> = disclosed({
   /** Rewrites a file at intake, so the preview and the editing engine read one unambiguous structure. */
   "prepare-pdf": async ([f], p, ctx) => {
@@ -1006,18 +1025,9 @@ export const pdfTools: Record<string, Run> = disclosed({
       ctx.progress(i / pages.length, `Reading page ${i + 1} of ${pages.length}`);
       const b = await render(ctx, bytes, f.id, i, p.dpi), width = b.width, height = b.height;
       const r = await ctx.main<{ words: { text: string; x0: number; y0: number; x1: number; y1: number }[] }>("ocr", { bitmap: b, lang: p.lang }, [b]);
-      const pg = pages[i], v = visual(pg), key = pg.node.newFontDictionary("OcrF", font.ref), sx = v.W / width, sy = v.H / height;
+      const pg = pages[i], v = visual(pg);
       v.begin();
-      const ops: PDFOperator[] = [PDFOperator.of("BT" as any), PDFOperator.of("Tr" as any, [PDFNumber.of(3)])];
-      for (const w of r.words) {
-        const bad = unsupported(font, w.text); bad.forEach((x) => lost.add(x));
-        const t = [...w.text.normalize("NFC")].filter((x) => x >= " " && !bad.includes(x)).join(""); if (!t.trim()) continue;
-        const size = Math.max(1, (w.y1 - w.y0) * sy), wide = font.widthOfTextAtSize(t, size), target = (w.x1 - w.x0) * sx;
-        ops.push(PDFOperator.of("Tf" as any, [key, PDFNumber.of(size)]), PDFOperator.of("Tz" as any, [PDFNumber.of(wide ? (target / wide) * 100 : 100)]), PDFOperator.of("Tm" as any, [1, 0, 0, 1, w.x0 * sx, v.H - w.y1 * sy].map((x) => PDFNumber.of(x))), PDFOperator.of("Tj" as any, [font.encodeText(t)]));
-        words++;
-      }
-      ops.push(PDFOperator.of("ET" as any));
-      pg.pushOperators(...ops);
+      words += textLayer(pg, font, r.words, { x: 0, y: 0, w: v.W, h: v.H, px: width, py: height }, lost);
       v.end();
     }
     return [out(`${stem(f.name)}-searchable.pdf`, await saved(doc), `Added ${words.toLocaleString()} searchable words.${lost.size ? ` These characters are visible on the page but not searchable: ${listChars([...lost])}` : ""}`)];
@@ -1149,9 +1159,10 @@ export async function pdfCheck(f: In, p: { flattenHidden: boolean }, ctx: Ctx): 
   else if (filled) findings.push({ level: "kept", what: "Filled form fields", detail: `${plural(filled, "field")} with values, kept as you see them. Use Flatten PDF to lock them.`, tool: "flatten-pdf" });
 
   // Content that is in the file but not on the page: hidden layers, text no one can see, cropped-off areas.
-  // Every layer the default view does not provably show: listed as off, off by base state, or switched by usage rules.
-  const props = doc.catalog.lookup(PDFName.of("OCProperties")), ocgs = props instanceof PDFDict ? props.lookup(PDFName.of("OCGs")) : null;
-  const hiddenLayers = ocgs instanceof PDFArray ? ocgs.asArray().filter((r) => layerShown(doc, r) !== true).map((r) => ctxObj.lookup(r)).filter((d): d is PDFDict => d instanceof PDFDict).map((d) => textOfObj(d.lookup(PDFName.of("Name"))) || "unnamed") : [];
+  // Every layer the default view does not provably show: listed as off, off by base state, switched by usage rules,
+  // or missing from the catalog's list. Each layer object in the file is checked, not only the ones the catalog lists.
+  const props = doc.catalog.lookup(PDFName.of("OCProperties")), ocgs = props instanceof PDFDict ? props.lookup(PDFName.of("OCGs")) : null, listedOcgs = ocgs instanceof PDFArray ? ocgs.asArray() : [];
+  const hiddenLayers = ctxObj.enumerateIndirectObjects().filter(([, o]) => o instanceof PDFDict && nameOf(o.lookup(PDFName.of("Type"))) === "OCG").filter(([r]) => !listedOcgs.includes(r) || layerShown(doc, r) !== true).map(([, o]) => textOfObj((o as PDFDict).lookup(PDFName.of("Name"))) || "unnamed");
   const n = doc.getPageCount(), flagged = new Set<number>(), hiddenSample: string[] = [], hiddenPages = new Set<number>(), croppedPages = new Set<number>(), key = crypto.randomUUID();
   for (let i = 0; i < n; i++) {
     ctx.progress(0.1 + (0.6 * i) / n, `Reading page ${i + 1} of ${n}`);

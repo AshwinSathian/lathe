@@ -996,10 +996,11 @@ export async function docxCheck(f: In, deepImage: (name: string, bytes: Uint8Arr
     write(p, x);
   }
   if (ins || del || fmt) findings.push({ level: "fixed", what: "Tracked changes", detail: `${[ins && plural(ins, "insertion"), del && plural(del, "deletion"), fmt && plural(fmt, "formatting change")].filter(Boolean).join(", ")}${named([...changeAuthors])}. The copy accepts them all, so deleted text is gone and inserted text stays.` });
-  const comments = part(z, "word/comments.xml"), commentEls = all(comments, "w:comment");
+  const commentParts = Object.keys(z).filter((k) => /^word\/(glossary\/)?(comments|commentsExtended|commentsIds|commentsExtensible|people)\.xml$/.test(k));
+  const commentEls = commentParts.filter((k) => /comments\.xml$/.test(k)).flatMap((k) => all(part(z, k), "w:comment"));
   if (commentEls.length || anchors) {
     findings.push({ level: "fixed", what: "Comments", detail: `${plural(commentEls.length, "comment")}${named(authorsOf(commentEls))}.` });
-    for (const p of ["word/comments.xml", "word/commentsExtended.xml", "word/commentsIds.xml", "word/commentsExtensible.xml", "word/people.xml"]) if (z[p]) dropPart(p);
+    commentParts.forEach(dropPart);
   }
   if (hidden) findings.push({ level: "fixed", what: "Hidden text", detail: `${plural(hidden, "passage")} formatted as hidden: “${hiddenText.join(" ").replace(/\s+/g, " ").trim().slice(0, 80)}”` });
 
@@ -1020,7 +1021,7 @@ export async function docxCheck(f: In, deepImage: (name: string, bytes: Uint8Arr
   if (custom.length) findings.push({ level: "kept", what: "Custom XML data", detail: `${plural(custom.length, "data part")} used by templates or document management systems. Lathe keeps them, because removing them can break the document.` });
 
   // Embedded files and pictures
-  const embedded = Object.keys(z).filter((k) => k.startsWith("word/embeddings/"));
+  const embedded = Object.keys(z).filter((k) => /^word\/(glossary\/)?embeddings\//.test(k));
   if (embedded.length) findings.push({ level: "needs", what: "Embedded files", detail: `${embedded.map((k) => k.split("/").pop()).join(", ")}. An embedded spreadsheet or document carries all of its own data, not just what shows on the page. Delete the object in Word, or paste it as a picture.` });
   // A saved preview of the first page, which can show text as it was before tracked changes were accepted.
   const thumbs = Object.keys(z).filter((k) => /^docProps\/thumbnail\.\w+$/i.test(k));
