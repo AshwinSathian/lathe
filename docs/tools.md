@@ -137,6 +137,7 @@ Generated from [`src/data/tools.ts`](../src/data/tools.ts) by `npm run docs`.
 | Tool | What it does | Runs on |
 |---|---|---|
 | [Images to PDF](https://lathe.ashwinsathian.com/images-to-pdf) | Turn photos, scans and HEIC images into one PDF. | pdf-lib |
+| [Scan to PDF](https://lathe.ashwinsathian.com/scan-to-pdf) | Turn phone photos of pages into a straight, clean, searchable PDF, or scan with your camera. | Canvas, Tesseract, pdf-lib |
 | [PDF to images](https://lathe.ashwinsathian.com/pdf-to-images) | Export pages as JPEG, PNG, WebP or AVIF at up to 600 dpi. | PDF.js, WebAssembly codecs |
 | [PDF to text](https://lathe.ashwinsathian.com/pdf-to-text) | Extract a PDF's text, as plain text or Markdown with headings. | PDF.js |
 | [Extract images from PDF](https://lathe.ashwinsathian.com/extract-images) | Save every photo and graphic embedded in a PDF. | PDF.js |

@@ -14,6 +14,8 @@ Use test documents only.
 - [ ] [Crop image](https://lathe.ashwinsathian.com/crop-image): drag each corner.
 - [ ] [Organise PDF](https://lathe.ashwinsathian.com/organize-pdf): move a page, delete it and undo.
 - [ ] [Photo editor](https://lathe.ashwinsathian.com/adjust-image): the photo stays visible while you move a slider.
+- [ ] [Scan to PDF](https://lathe.ashwinsathian.com/scan-to-pdf): **Scan with camera** opens the back camera. Hold it over a page on a table: the outline turns green and a photo is taken without tapping. Turn the page and a second one is taken. **Light** switches the torch on and off where the phone has one. **Done** adds both photos, and the corners can be dragged with the loupe visible beside the finger.
+- [ ] Scan to PDF: refuse camera permission. Lathe says so and opens the phone's own camera.
 - [ ] Run a tool, turn on airplane mode, reload and run it again.
 - [ ] Open a 100-page PDF and a 12 MP photo. Note if the tab reloads.
 

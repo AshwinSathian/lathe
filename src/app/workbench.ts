@@ -3,7 +3,9 @@ import type { In, Out } from "../engine/core";
 import { cancelJobs, clearStash, openPdf, renderPage, runTool, stash, unstash } from "./client";
 import { findInPdf } from "./find";
 import { KINDS, labelOf, parseTerms } from "../engine/pii";
-import { addBox, announcer, cropEditor, el, formFields, pageMarkup, pagesEditor, regionSurface, signaturePanel, type Box, type Rect } from "./editors";
+import { addBox, announcer, cropEditor, el, formFields, pageMarkup, pagesEditor, quadEditor, regionSurface, signaturePanel, type Box, type Rect } from "./editors";
+import { detectPage, WHOLE, type Quad } from "../engine/scan";
+import { hasCamera, scanWithCamera } from "./camera";
 
 const bench = document.querySelector<HTMLElement>("#bench"), stage = document.querySelector<HTMLElement>("#stage"), panel = document.querySelector<HTMLElement>("#panel");
 const tool: Tool = JSON.parse(bench.dataset.tool);
@@ -92,6 +94,31 @@ announcer.say = (m) => say(m);
 const addRegion = el("button", { className: "btn alt small addmark", type: "button", textContent: "Add box", disabled: true });
 addRegion.onclick = () => { const b: Box = { page: 0, x: 0.3, y: 0.42, w: 0.4, h: 0.16 }; boxes.push(b); const n = addBox(frame, b, boxes, syncMarks); syncMarks(); n.focus(); };
 if (tool.editor === "regions" && tool.kind === "image") extra.append(addRegion);
+// Scan to PDF: each photo's page outline and quarter turns, by file.
+let quadApi: ReturnType<typeof quadEditor> | null = null;
+const edgeBtns = el("div", { className: "row", style: "display:flex;flex-wrap:wrap;gap:8px" });
+if (tool.editor === "scan") {
+  params.corners = {}; params.turns = {};
+  const photo = el("input", { type: "file", accept: "image/*", hidden: true }) as HTMLInputElement;
+  photo.setAttribute("capture", "environment");
+  photo.onchange = () => { addFiles([...photo.files]); photo.value = ""; };
+  const cam = el("button", { className: "btn alt", type: "button", textContent: hasCamera() ? "Scan with camera" : "Take a photo" });
+  cam.onclick = async () => {
+    if (busy) return setNotice(WAIT);
+    if (!hasCamera()) return photo.click();
+    const got = await scanWithCamera(say);
+    if (typeof got === "string") { setNotice(got === "NotAllowedError" ? "Lathe was not allowed to use the camera. You can take a photo instead, or allow the camera in your browser's site settings." : "The camera could not be started. You can take a photo instead."); photo.click(); return; }
+    if (got.length) addFiles(got);
+  };
+  const button = (label: string, run: (f: In) => void) => { const b = el("button", { className: "btn alt small", type: "button", textContent: label, disabled: true }); b.onclick = () => { const f = files[current]; if (f && quadApi) { run(f); markStale(); } }; return b; };
+  edgeBtns.append(
+    button("Find edges again", (f) => { const q = detectPage(before.getContext("2d").getImageData(0, 0, before.width, before.height)); setQuad(f, q ?? WHOLE); say(q ? "Page edges found." : "No page edges found, so the whole photo is used."); }),
+    button("Use whole photo", (f) => { setQuad(f, WHOLE); say("The whole photo is used."); }),
+    button("Turn page", (f) => { params.turns[f.id] = ((params.turns[f.id] ?? 0) + 1) % 4; quadApi.set(params.corners[f.id], params.turns[f.id]); say(`Page turned ${params.turns[f.id] * 90} degrees clockwise.`); }),
+  );
+  extra.append(cam, photo, edgeBtns);
+}
+function setQuad(f: In, q: Quad) { params.corners[f.id] = q; quadApi?.set(q, params.turns[f.id] ?? 0); }
 if (engineId === "redact-pdf") {
   const weaker = el("p", { className: "weaker", textContent: "Keeping text selectable is weaker. Pages you did not mark keep their original content, and Lathe cannot prove they hide nothing." });
   const show = () => { weaker.hidden = params.flattenAll !== false; };
@@ -223,8 +250,8 @@ function resetOutput() { leaveResult?.(); outs.forEach((o) => o.url && URL.revok
 function resetTool() {
   resetOutput(); boxes.length = 0; signature = null; syncMarks();
   stage.replaceChildren(...emptyStage); view = tray = frame = before = after = null;
-  pagesApi = null; pagesFiles = 0; pagesIds = [];
-  if (tool.editor !== "regions") extra.replaceChildren();
+  pagesApi = null; pagesFiles = 0; pagesIds = []; quadApi = null; edgeBtns.querySelectorAll("button").forEach((b) => (b.disabled = true));
+  if (tool.editor !== "regions" && tool.editor !== "scan") extra.replaceChildren();
   addRegion.disabled = true; clearMsg(); setNotice(""); go.disabled = true;
   if (findBtn) { findBtn.disabled = true; findReport.replaceChildren(); findReport.className = ""; }
 }
@@ -287,7 +314,7 @@ async function showPdf(f: In | Out, blob?: Blob) {
 
 const paint = (c: HTMLCanvasElement, b: ImageBitmap) => { c.width = b.width; c.height = b.height; c.getContext("2d").drawImage(b, 0, 0); };
 async function showImage(f: In) {
-  view.className = "view"; view.replaceChildren(el("p", { textContent: "Opening…" }));
+  view.className = "view"; view.replaceChildren(el("p", { textContent: "Opening…" })); quadApi = null;
   // A single file that turns out to be unreadable must not offer a Run button while it is being checked.
   if (!tool.noInput && files.length < 2) go.disabled = true;
   let t: Out;
@@ -302,6 +329,13 @@ async function showImage(f: In) {
   if (tool.editor === "crop") {
     const label = el("span", { className: "tag l" }); frame.append(label);
     cropApi = cropEditor(frame, () => (params.aspect && params.aspect !== "free" ? +params.aspect : null), { w: t.width, h: t.height }, (r: Rect) => { params.crop = r; label.textContent = `${Math.round(r.w * t.width)} × ${Math.round(r.h * t.height)}${t.width >= 1400 || t.height >= 1400 ? " (preview scale)" : ""}`; });
+  } else if (tool.editor === "scan") {
+    frame.style.touchAction = "none";
+    quadApi = quadEditor(frame, before, (q) => { params.corners[f.id] = q.map((p) => [...p]); markStale(); });
+    if (!params.corners[f.id]) params.corners[f.id] = detectPage(before.getContext("2d").getImageData(0, 0, before.width, before.height)) ?? WHOLE;
+    quadApi.set(params.corners[f.id], params.turns[f.id] ?? 0);
+    edgeBtns.querySelectorAll("button").forEach((b) => (b.disabled = false));
+    hint("Drag the corners to the page's edges if they are off.");
   } else if (tool.editor === "regions") {
     frame.style.cursor = "crosshair"; frame.style.touchAction = "none"; regionSurface(frame, 0, boxes, syncMarks, true); boxes.forEach((b) => addBox(frame, b, boxes, syncMarks)); hint("Drag on the image, or use Add box, to mark what to hide.");
     addRegion.disabled = false;

@@ -267,3 +267,49 @@ export async function formFields(host: HTMLElement, f: In, values: Record<string
   }
   return fields.length;
 }
+
+type Quad = [[number, number], [number, number], [number, number], [number, number]];
+const CORNERS = ["Top left", "Top right", "Bottom right", "Bottom left"];
+/**
+ * Four draggable corners over a photo, for the page's outline. A loupe shows the area under a finger while dragging,
+ * and arrow keys move a focused corner, with Shift for bigger steps. `top` names the side that becomes the page's top.
+ */
+export function quadEditor(frame: HTMLElement, source: HTMLCanvasElement, onChange: (q: Quad) => void) {
+  const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), shade = document.createElementNS(NS, "path"), line = document.createElementNS(NS, "polygon");
+  svg.setAttribute("viewBox", "0 0 1 1"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("class", "quad"); svg.setAttribute("aria-hidden", "true");
+  shade.setAttribute("fill-rule", "evenodd"); svg.append(shade, line);
+  const topTag = el("span", { className: "tag quadtop", textContent: "Top" });
+  const loupe = el("canvas", { className: "loupe", width: 128, height: 128, hidden: true, "aria-hidden": "true" });
+  let q: Quad = [[0, 0], [1, 0], [1, 1], [0, 1]], top = 0;
+  const handles = CORNERS.map((name, i) => {
+    const h = el("button", { className: "qh", type: "button", "aria-label": `${name} corner of the page. Use arrow keys to move it.` });
+    let s: [number, number];
+    drag(h, (dx, dy) => { const b = frame.getBoundingClientRect(); q[i] = [clamp(s[0] + dx / b.width, 0, 1), clamp(s[1] + dy / b.height, 0, 1)]; paint(); lens(i); }, () => { s = [...q[i]] as [number, number]; loupe.hidden = false; lens(i); }, () => { loupe.hidden = true; onChange(q); });
+    h.onkeydown = (e) => {
+      const k = e.shiftKey ? 0.02 : 0.004, d = { ArrowLeft: [-k, 0], ArrowRight: [k, 0], ArrowUp: [0, -k], ArrowDown: [0, k] }[e.key];
+      if (!d) return; e.preventDefault(); q[i] = [clamp(q[i][0] + d[0], 0, 1), clamp(q[i][1] + d[1], 0, 1)]; paint(); onChange(q);
+    };
+    return h;
+  });
+  frame.append(svg, ...handles, topTag, loupe);
+  const paint = () => {
+    const pts = q.map(([x, y]) => `${x},${y}`).join(" ");
+    shade.setAttribute("d", `M0,0H1V1H0Z M${q.map(([x, y]) => `${x},${y}`).join(" L")}Z`); line.setAttribute("points", pts);
+    handles.forEach((h, i) => { h.style.left = `${q[i][0] * 100}%`; h.style.top = `${q[i][1] * 100}%`; });
+    // The side that becomes the top after the chosen quarter turns: the page's own top, then its left, bottom and right.
+    const e = [0, 3, 2, 1][top], a = q[e], b = q[(e + 1) % 4];
+    topTag.style.left = `${((a[0] + b[0]) / 2) * 100}%`; topTag.style.top = `${((a[1] + b[1]) / 2) * 100}%`;
+  };
+  // The loupe sits above and to the side of the corner, so the finger does not cover it.
+  const lens = (i: number) => {
+    const [x, y] = q[i], c = loupe.getContext("2d"), z = 3, sw = source.width, sh = source.height, scale = sw / frame.getBoundingClientRect().width, r = 64 / z * scale;
+    c.imageSmoothingEnabled = false; c.fillStyle = "#000"; c.fillRect(0, 0, 128, 128);
+    c.drawImage(source, x * sw - r, y * sh - r, 2 * r, 2 * r, 0, 0, 128, 128);
+    c.strokeStyle = "#fff"; c.lineWidth = 1; c.beginPath(); c.moveTo(64, 52); c.lineTo(64, 76); c.moveTo(52, 64); c.lineTo(76, 64); c.stroke();
+    loupe.style.left = `${clamp(x * 100, 12, 88)}%`; loupe.style.top = `${y * 100}%`; loupe.dataset.below = String(y < 0.3);
+  };
+  return {
+    set(next: Quad, turns = top) { q = next.map((p) => [...p]) as Quad; top = ((turns % 4) + 4) % 4; paint(); },
+    get: () => q,
+  };
+}

@@ -102,3 +102,14 @@ async function office() {
   writeFileSync(`${dir}/sheet.xlsx`, zipSync(workbook(SHEET_ROWS)));
   writeFileSync(`${dir}/table.csv`, 'name;amount;note\n"Smith, J";1.5;"said ""hi"""\nLee;-20;\n');
 }
+
+/** Where an A4 sheet's corners land in a W × H photo from a 26 mm-equivalent phone camera, tilted and turned. */
+export function a4(W: number, H: number, tilt: number, yaw: number, roll: number, dist = 0.36): [number, number][] {
+  const f = 0.75 * Math.max(W, H);
+  return [[-0.105, -0.1485], [0.105, -0.1485], [0.105, 0.1485], [-0.105, 0.1485]].map(([x, y]): [number, number] => {
+    let X = x, Y = y * Math.cos(tilt), Z = dist + y * Math.sin(tilt);
+    [X, Z] = [X * Math.cos(yaw) + (Z - dist) * Math.sin(yaw), dist - X * Math.sin(yaw) + (Z - dist) * Math.cos(yaw)];
+    [X, Y] = [X * Math.cos(roll) - Y * Math.sin(roll), X * Math.sin(roll) + Y * Math.cos(roll)];
+    return [W / 2 + (f * X) / Z, H / 2 + (f * Y) / Z];
+  });
+}
