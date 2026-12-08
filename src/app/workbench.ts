@@ -34,7 +34,6 @@ const live = el("div", { className: "vh", role: "status" });
 const controlsHost = el("div", { className: "controls", style: "display:grid;gap:14px;align-content:start" });
 const refreshVisible = () => controlsHost.querySelectorAll<HTMLElement>("[data-when]").forEach((n) => {
   const w = JSON.parse(n.dataset.when); n.hidden = !Object.entries(w).every(([k, v]) => (Array.isArray(v) ? v.includes(params[k]) : params[k] === v));
-  n.style.display = n.hidden ? "none" : "";
 });
 const touched = () => { remember(); refreshVisible(); schedulePreview(); };
 function control(c: Control) {
@@ -311,7 +310,12 @@ function wipe(result: ImageBitmap | Blob, width?: number, height?: number) {
       frame.append(after, el("span", { className: "tag l", textContent: "Before" }), el("span", { className: "tag r", textContent: "After" }), h);
       const set = (v: number) => { const at = Math.max(0, Math.min(100, v)); frame.style.setProperty("--cut", `${at}%`); h.setAttribute("aria-valuenow", String(Math.round(at))); h.setAttribute("aria-valuetext", `${Math.round(at)}% before`); };
       let cut = 50; set(cut);
-      h.onpointerdown = (e) => { h.setPointerCapture(e.pointerId); h.onpointermove = (m) => { const r = frame.getBoundingClientRect(); cut = ((m.clientX - r.left) / r.width) * 100; set(cut); }; };
+      // The divider sweeps in from the right edge once, which shows that the image can be compared.
+      const intro = matchMedia("(prefers-reduced-motion: reduce)").matches ? null : frame.animate([{ "--cut": "100%" }, { "--cut": "50%" }], { duration: 800, easing: "cubic-bezier(.2,.8,.2,1)" });
+      const grab = (e: PointerEvent) => { intro?.cancel(); h.setPointerCapture(e.pointerId); h.onpointermove = (m) => { const r = frame.getBoundingClientRect(); cut = ((m.clientX - r.left) / r.width) * 100; set(cut); }; };
+      h.onpointerdown = grab; h.addEventListener("keydown", () => intro?.cancel());
+      // A press aimed at the divider while it is still sweeping lands on the image, so it takes the divider from there.
+      frame.addEventListener("pointerdown", (e) => { if (intro?.playState === "running" && e.target !== h) grab(e); });
       h.onpointerup = () => (h.onpointermove = null);
       h.onkeydown = (e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); cut = Math.max(0, Math.min(100, cut + (e.key === "ArrowLeft" ? -2 : 2))); set(cut); } };
     }

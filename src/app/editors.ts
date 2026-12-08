@@ -9,6 +9,16 @@ export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<
   return n;
 };
 const clamp = (v: number, a: number, z: number) => Math.min(z, Math.max(a, v));
+/** Runs a change to a grid, then glides each child from where it was, so a reorder can be followed by eye. */
+const glide = (grid: HTMLElement, change: () => void) => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
+  const was = new Map([...grid.children].map((n) => [n, n.getBoundingClientRect()]));
+  change();
+  for (const n of grid.children) {
+    const a = was.get(n), b = n.getBoundingClientRect();
+    if (a && (a.left !== b.left || a.top !== b.top)) n.animate([{ translate: `${a.left - b.left}px ${a.top - b.top}px` }, { translate: "0 0" }], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" });
+  }
+};
 /** Set by the workbench, so editors can announce what a key press did. */
 export const announcer = { say: (_: string) => {} };
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -141,12 +151,12 @@ export async function pagesEditor(view: HTMLElement, files: In[], onChange: (ord
     order.forEach((o, i) => { o.node.querySelector<HTMLElement>(".num").textContent = `${i + 1}`; const c = o.node.querySelector<HTMLElement>("canvas"); if (c) { c.style.transform = o.rot ? `rotate(${o.rot}deg) scale(${o.rot % 180 ? 0.72 : 1})` : ""; } });
     onChange(order.map(({ f, page, rot }) => ({ f, page, rot })));
   };
-  const place = (o: (typeof order)[0], to: number) => { order.splice(order.indexOf(o), 1); order.splice(to, 0, o); grid.insertBefore(o.node, order[to + 1]?.node ?? null); sync(); o.node.scrollIntoView({ block: "nearest" }); announcer.say(`Page ${o.page + 1} moved to position ${to + 1}.`); };
+  const place = (o: (typeof order)[0], to: number) => { glide(grid, () => { order.splice(order.indexOf(o), 1); order.splice(to, 0, o); grid.insertBefore(o.node, order[to + 1]?.node ?? null); }); sync(); o.node.scrollIntoView({ block: "nearest" }); announcer.say(`Page ${o.page + 1} moved to position ${to + 1}.`); };
   const removed: { o: (typeof order)[0]; at: number }[] = [];
   const undo = el("button", { className: "btn alt small", type: "button", textContent: "Undo delete", hidden: true });
   undo.onclick = () => {
     const last = removed.pop(); if (!last) return;
-    order.splice(last.at, 0, last.o); grid.insertBefore(last.o.node, order[last.at + 1]?.node ?? null); undo.hidden = !removed.length; sync();
+    glide(grid, () => { order.splice(last.at, 0, last.o); grid.insertBefore(last.o.node, order[last.at + 1]?.node ?? null); }); undo.hidden = !removed.length; sync();
     last.o.node.querySelector<HTMLElement>("button[title=Delete]")?.focus(); announcer.say(`Page ${last.o.page + 1} restored.`);
   };
   view.prepend(undo);
@@ -157,7 +167,7 @@ export async function pagesEditor(view: HTMLElement, files: In[], onChange: (ord
       const node = el("div", { className: "pg", draggable: true }), o = { f, page, rot: 0, node };
       const btn = (label: string, glyph: string, fn: (b: HTMLButtonElement) => void) => { const b = el("button", { type: "button", title: label, "aria-label": `${label}, original page ${page + 1}${files.length > 1 ? ` of ${files[f].name}` : ""}`, textContent: glyph }); b.onclick = () => fn(b); return b; };
       node.append(sheet, el("span", { className: "num" }), el("div", { className: "tools" }, btn("Move earlier", "‹", (b) => { const i = order.indexOf(o); if (i > 0) { place(o, i - 1); b.focus(); } }), btn("Rotate", "↻", () => { o.rot = (o.rot + 90) % 360; sync(); announcer.say(`Page ${page + 1} rotated to ${o.rot} degrees.`); }), btn("Delete", "×", () => {
-        const at = order.indexOf(o); order.splice(at, 1); node.remove(); removed.push({ o, at }); undo.hidden = false; sync();
+        const at = order.indexOf(o); glide(grid, () => { order.splice(at, 1); node.remove(); }); removed.push({ o, at }); undo.hidden = false; sync();
         (order[at] ?? order[at - 1])?.node.querySelector<HTMLElement>("button[title=Delete]")?.focus(); announcer.say(`Page ${page + 1} deleted. Undo is available.`);
       }), btn("Move later", "›", (b) => { const i = order.indexOf(o); if (i < order.length - 1) { place(o, i + 1); b.focus(); } })));
       node.addEventListener("dragstart", (e) => { dragged = o; node.classList.add("drag"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(page)); e.stopPropagation(); });
