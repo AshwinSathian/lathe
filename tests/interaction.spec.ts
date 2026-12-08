@@ -41,6 +41,8 @@ test("dragging a page thumbnail reorders the document", async ({ page, browserNa
 test("the before and after wipe follows the pointer and the keyboard", async ({ page }) => {
   await open(page, "adjust-image", ["photo.jpg"]);
   const h = page.locator(".wipe"); await expect(h).toBeVisible({ timeout: 20_000 });
+  // The divider sweeps in when the editor opens; measure it once it has stopped.
+  await page.locator(".frame").evaluate((n) => Promise.all(n.getAnimations().map((a) => a.finished)));
   const f = await page.locator(".frame").boundingBox(), b = await h.boundingBox();
   await drag(page, b.x + b.width / 2, b.y + b.height / 2, f.x + f.width * 0.25, b.y + b.height / 2);
   const cut = () => page.locator(".frame").evaluate((n: HTMLElement) => parseFloat(n.style.getPropertyValue("--cut")));
