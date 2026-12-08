@@ -10,3 +10,4 @@ tests/fixtures/*
 .DS_Store
 .env*
 .dev.vars*
+.playwright-mcp

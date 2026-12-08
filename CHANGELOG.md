@@ -2,6 +2,24 @@
 
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Moving between pages cross-fades while the header stays put, and a tool page you point at is prepared in the background so it opens at once, in browsers that support it
+- Results, notices and next-step suggestions slide into place, the progress bar shows a passing highlight while work runs, and the find-a-tool dialog fades in and out
+- The before and after divider sweeps in from the right the first time a preview appears, and a press on the image while it moves takes hold of it
+- Pages in the PDF organiser glide to their new place when moved, deleted or restored, and turn when rotated
+- The drop area outlines itself when the pointer is over it
+- All of this is skipped when the system asks for reduced motion
+
+### Fixed
+
+- The model download notice stayed on screen after you had agreed to it
+- The PDF page organiser showed an Undo delete button before anything was deleted
+- The skip link made the page scroll sideways in right-to-left layouts
+- The facts table on tool pages overflowed when text was enlarged to 200%
+
 ## [1.1.0] - 2026-12-08
 
 ### Added

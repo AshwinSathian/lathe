@@ -6,7 +6,9 @@ let index: Promise<Entry[]>;
 const list = () => (index ??= fetch("/tools.json").then((r) => r.json()).catch((e) => { index = undefined; throw e; }));
 
 // A file handed between tools is stored only for the navigation. Anything left from an interrupted one is removed here.
-if (!new URLSearchParams(location.search).has("with")) clearStash().catch(() => { /* Storage may be unavailable, and then nothing was stored. */ });
+// A page prerendered on hover waits until it is shown, so it cannot clear a hand-over the current page is still writing.
+const whenShown = (fn: () => void) => ((document as any).prerendering ? document.addEventListener("prerenderingchange", fn, { once: true }) : fn());
+if (!new URLSearchParams(location.search).has("with")) whenShown(() => clearStash().catch(() => { /* Storage may be unavailable, and then nothing was stored. */ }));
 
 // Earlier versions stored typed text with settings. Anything in the old format is deleted.
 try { for (const k of Object.keys(localStorage)) if (k.startsWith("lathe:") && !/^lathe:(model|settings):/.test(k)) localStorage.removeItem(k); } catch { /* Private windows can refuse storage. */ }
