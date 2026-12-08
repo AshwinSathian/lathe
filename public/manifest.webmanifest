@@ -1,11 +1,122 @@
 {
-  "name": "Lathe",
+  "id": "/",
+  "name": "Lathe: image and PDF tools",
   "short_name": "Lathe",
-  "description": "Image and PDF tools that run in your browser. Files are never uploaded.",
+  "description": "Convert, compress, edit, redact, sign and encrypt images and PDFs on your own device. Files are never uploaded.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#101b30",
-  "theme_color": "#101b30",
-  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }, { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }],
-  "file_handlers": [{ "action": "/", "accept": { "application/pdf": [".pdf"], "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"], "text/csv": [".csv"], "image/*": [".jpg", ".jpeg", ".png", ".webp", ".avif", ".heic", ".heif", ".gif", ".tif", ".tiff", ".bmp", ".jxl", ".svg"] } }]
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
+  "background_color": "#0b111d",
+  "theme_color": "#0b111d",
+  "categories": [
+    "productivity",
+    "utilities",
+    "photo"
+  ],
+  "lang": "en",
+  "dir": "ltr",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Compress image",
+      "url": "/compress-image",
+      "description": "Shrink images, or aim for a file size"
+    },
+    {
+      "name": "HEIC to JPG",
+      "url": "/heic-to-jpg",
+      "description": "Convert iPhone photos"
+    },
+    {
+      "name": "Merge PDF",
+      "url": "/merge-pdf",
+      "description": "Combine PDFs in any order"
+    },
+    {
+      "name": "Compress PDF",
+      "url": "/compress-pdf",
+      "description": "Shrink a PDF and keep its text"
+    },
+    {
+      "name": "Remove background",
+      "url": "/remove-background",
+      "description": "Cut out a subject on your device"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/home-wide.webp",
+      "sizes": "1440x900",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "The workbench: drop a file and pick a tool"
+    },
+    {
+      "src": "/screenshots/editor-wide.webp",
+      "sizes": "1440x900",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "The photo editor comparing before and after"
+    },
+    {
+      "src": "/screenshots/home-narrow.webp",
+      "sizes": "390x844",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "The workbench on a phone"
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "/",
+      "accept": {
+        "application/pdf": [
+          ".pdf"
+        ],
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [
+          ".docx"
+        ],
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [
+          ".xlsx"
+        ],
+        "text/csv": [
+          ".csv"
+        ],
+        "image/*": [
+          ".jpg",
+          ".jpeg",
+          ".png",
+          ".webp",
+          ".avif",
+          ".heic",
+          ".heif",
+          ".gif",
+          ".tif",
+          ".tiff",
+          ".bmp",
+          ".jxl",
+          ".svg"
+        ]
+      }
+    }
+  ]
 }

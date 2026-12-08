@@ -6,12 +6,12 @@ export const getStaticPaths = () => docPages.map((d) => ({ params: { slug: d.slu
 const { d } = Astro.props as { d: DocPage };
 const { html, toc, qa, modified } = renderDoc(d), url = `${SITE}/docs/${d.slug}`;
 const ld: object[] = [
-  { "@context": "https://schema.org", "@type": "TechArticle", "@id": `${url}#article`, headline: d.title, description: d.description, url, mainEntityOfPage: url, dateModified: modified, inLanguage: "en", author: AUTHOR, publisher: AUTHOR, isPartOf: WEBSITE, about: { "@type": "SoftwareApplication", name: "Lathe", applicationCategory: "UtilitiesApplication", operatingSystem: "Any modern browser" } },
-  { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Lathe", item: `${SITE}/` }, { "@type": "ListItem", position: 2, name: "Docs", item: `${SITE}/docs` }, { "@type": "ListItem", position: 3, name: d.title, item: url }] },
+  { "@context": "https://schema.org", "@type": "TechArticle", "@id": `${url}#article`, headline: d.title, description: d.description, url, mainEntityOfPage: url, dateModified: modified, inLanguage: "en", image: `${SITE}/og/docs/${d.slug}.png`, articleSection: d.section, wordCount: html.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length, author: AUTHOR, publisher: AUTHOR, isPartOf: WEBSITE, about: { "@type": "SoftwareApplication", name: "Lathe", applicationCategory: "UtilitiesApplication", operatingSystem: "Any modern browser" } },
+  { "@context": "https://schema.org", "@type": "BreadcrumbList", "@id": `${url}#crumbs`, itemListElement: [{ "@type": "ListItem", position: 1, name: "Lathe", item: `${SITE}/` }, { "@type": "ListItem", position: 2, name: "Docs", item: `${SITE}/docs` }, { "@type": "ListItem", position: 3, name: d.title, item: url }] },
 ];
 if (qa.length) ld.push({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: qa.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
 ---
-<Base title={`${d.title} | Lathe`.length > 70 ? d.title : `${d.title} | Lathe`} description={d.description} jsonld={ld} modified={modified} markdown={`/docs/${d.slug}.md`} type="article">
+<Base title={`${d.title} | Lathe`.length > 70 ? d.title : `${d.title} | Lathe`} description={d.description} jsonld={ld} modified={modified} markdown={`/docs/${d.slug}.md`} type="article" image={`/og/docs/${d.slug}.png`} imageAlt={`${d.title}, from the Lathe documentation`} labels={[["Section", d.section], ["Updated", modified]]}>
   <div class="wrap docs">
     <nav class="docs-nav" aria-label="Documentation">
       <a class="docs-home" href="/docs">All docs</a>

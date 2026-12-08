@@ -42,3 +42,7 @@
   ! Cache-Control
   Content-Type: application/speculationrules+json
   Cache-Control: public, max-age=3600
+
+/opensearch.xml
+  ! Content-Type
+  Content-Type: application/opensearchdescription+xml; charset=utf-8

@@ -1,7 +1,11 @@
 ---
 import Base from "../layouts/Base.astro";
+import { APP, AUTHOR, SITE, WEBSITE, lastChanged } from "../data/site";
+const description = "Lathe processes images and PDFs on your device. Here is exactly what is downloaded, what is stored and what never leaves your browser.";
+const modified = lastChanged("src/pages/privacy.astro");
+const ld = [{ "@context": "https://schema.org", "@type": "WebPage", "@id": `${SITE}/privacy#page`, name: "How privacy works in Lathe", description, url: `${SITE}/privacy`, isPartOf: WEBSITE, about: APP, author: AUTHOR, dateModified: modified, image: `${SITE}/og/privacy.png`, inLanguage: "en", breadcrumb: { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Lathe", item: `${SITE}/` }, { "@type": "ListItem", position: 2, name: "Privacy", item: `${SITE}/privacy` }] } }];
 ---
-<Base title="How privacy works in Lathe" description="Lathe processes images and PDFs on your device. Here is exactly what is downloaded, what is stored and what never leaves your browser.">
+<Base title="How privacy works in Lathe" description={description} jsonld={ld} modified={modified} image="/og/privacy.png" imageAlt="How privacy works in Lathe: your files never leave your device" labels={[["Files uploaded", "None"], ["Analytics and cookies", "None"]]}>
   <article class="wrap"><div class="prose">
     <h1>How privacy works here</h1>
     <p>Lathe has no upload endpoint. The site is a set of static files, and every tool runs in your browser tab using WebAssembly, WebGL and Web Workers.</p>

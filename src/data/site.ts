@@ -14,12 +14,14 @@ export function lastChanged(file: string) {
   try { const d = execFileSync("git", ["log", "-1", "--format=%cs", "--", file], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); if (d) return d; } catch { /* No git here, as in a Docker build. */ }
   return released();
 }
-export const AUTHOR = { "@id": `${SITE}/#author` }, WEBSITE = { "@id": `${SITE}/#website` };
+export const AUTHOR = { "@id": `${SITE}/#author` }, WEBSITE = { "@id": `${SITE}/#website` }, APP = { "@id": `${SITE}/#app` };
 /** The entities every page refers to, so search and AI systems connect the site, the project and its author. */
 export const siteGraph = {
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "WebSite", "@id": `${SITE}/#website`, name: "Lathe", url: `${SITE}/`, description: "Free, open-source image and PDF tools that run entirely in your browser.", inLanguage: "en", publisher: AUTHOR },
+    // The search action matches /opensearch.xml: a query opens the tool finder on the workbench.
+    { "@type": "WebSite", "@id": `${SITE}/#website`, name: "Lathe", url: `${SITE}/`, description: "Free, open-source image and PDF tools that run entirely in your browser.", inLanguage: "en", publisher: AUTHOR, potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${SITE}/?q={search_term_string}` }, "query-input": "required name=search_term_string" } },
+    { "@type": "WebApplication", "@id": `${SITE}/#app`, name: "Lathe", url: `${SITE}/`, applicationCategory: "MultimediaApplication", applicationSubCategory: "Image and PDF tools", operatingSystem: "Any modern browser", browserRequirements: "Requires JavaScript and WebAssembly", softwareVersion: version, isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, image: `${SITE}/og.png`, screenshot: [`${SITE}/screenshots/home-wide.webp`, `${SITE}/screenshots/home-narrow.webp`], installUrl: `${SITE}/`, publisher: AUTHOR, author: AUTHOR, isPartOf: WEBSITE, license: "https://opensource.org/licenses/MIT", sameAs: [REPO] },
     { "@type": "Person", "@id": `${SITE}/#author`, name: "Ashwin Sathian", url: "https://github.com/AshwinSathian", sameAs: ["https://github.com/AshwinSathian"] },
     { "@type": "SoftwareSourceCode", "@id": `${SITE}/#source`, name: "Lathe", codeRepository: REPO, programmingLanguage: "TypeScript", license: "https://opensource.org/licenses/MIT", version, author: AUTHOR },
   ],

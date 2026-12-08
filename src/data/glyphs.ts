@@ -1,0 +1,21 @@
+// The icon set, drawn on a 24 unit grid with round 1.7 strokes. The page sprite and the social cards both draw from it.
+export const GLYPHS: Record<string, string> = {
+  convert: `<path d="M4 8.5h14l-3.5-3.5M20 15.5H6l3.5 3.5"/>`,
+  optimise: `<path d="M4 4l5 5M9 5.5V9H5.5M20 20l-5-5M15 18.5V15h3.5M20 4l-5 5M18.5 9H15V5.5M4 20l5-5M5.5 15H9v3.5"/>`,
+  edit: `<path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.6"/><circle cx="10" cy="17" r="2.6"/>`,
+  ai: `<path d="M11 3.5l1.9 5.1 5.1 1.9-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9zM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>`,
+  privacy: `<path d="M3 12s3.4-6 9-6c1.6 0 3 .5 4.2 1.2M21 12s-3.4 6-9 6c-1.6 0-3-.5-4.2-1.2M4 20L20 4"/><path d="M9.6 13.4a2.6 2.6 0 0 1 3.8-3.8"/>`,
+  create: `<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.6"/><circle cx="16.75" cy="16.75" r="3.75"/><path d="M16.75 3.5v7.5M13 7.25h7.5M3.5 20.5l3.75-7 3.75 7z"/>`,
+  organise: `<rect x="8" y="3" width="12" height="15" rx="1.8"/><path d="M5 6.5V19a2 2 0 0 0 2 2h9.5"/>`,
+  security: `<rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5"/>`,
+  annotate: `<path d="M14.5 4.5l5 5L9 20H4v-5zM12.5 6.5l5 5M14 20h6"/>`,
+  inspect: `<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3L20.5 20.5M8 10.5h5"/>`,
+  home: `<path d="M3.5 11L12 3.8l8.5 7.2M6 9v11h12V9M10 20v-5.5h4V20"/>`,
+  search: `<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3L20.5 20.5"/>`,
+  menu: `<path d="M4 7h16M4 12h16M4 17h10"/>`,
+  recent: `<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/><path d="M12 8v4.5l3 2"/>`,
+  docs: `<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H18v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H18v-3M9 7.5h5"/>`,
+  shield: `<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/>`,
+  code: `<path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5M13.5 4.5l-3 15"/>`,
+  upload: `<path d="M12 15.5V4M7.5 8.5L12 4l4.5 4.5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/>`,
+};

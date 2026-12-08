@@ -1,17 +1,20 @@
 ---
 import Base from "../layouts/Base.astro";
 import { tools, shelf } from "../data/tools";
+import { APP, SITE, WEBSITE } from "../data/site";
 const n = tools.length;
 const title = "Lathe: free image and PDF tools that never upload your files";
 const description = `${n} free tools to convert, compress, edit and secure images and PDFs, including HEIC, AVIF and AI background removal. Everything runs in your browser.`;
+// The app itself is in the shared graph. This page adds what it holds: every tool, in the order the library shows them.
+const listed = (["image", "pdf"] as const).flatMap((k) => shelf(k).flatMap((g) => g.items));
 const ld = [
-  { "@context": "https://schema.org", "@type": "WebApplication", name: "Lathe", url: Astro.site.href, description, applicationCategory: "MultimediaApplication", operatingSystem: "Any modern browser", browserRequirements: "Requires JavaScript and WebAssembly", isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, featureList: tools.filter((t) => !t.run).map((t) => t.name), author: { "@type": "Person", name: "Ashwin Sathian", url: "https://ashwinsathian.com" } },
-  { "@context": "https://schema.org", "@type": "WebSite", name: "Lathe", url: Astro.site.href },
+  { "@context": "https://schema.org", "@type": "WebPage", "@id": `${SITE}/#page`, name: title, description, url: `${SITE}/`, isPartOf: WEBSITE, about: APP, mainEntity: APP, primaryImageOfPage: `${SITE}/og.png`, inLanguage: "en",
+    hasPart: { "@type": "ItemList", name: "Lathe tools", numberOfItems: listed.length, itemListElement: listed.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: `${SITE}/${t.id}` })) } },
 ];
 // The first sentence of a blurb is enough to tell two tools apart.
 const short = (s: string) => s.split(/(?<=\.)\s/)[0].replace(/\.$/, "");
 ---
-<Base title={title} description={description} jsonld={ld} app>
+<Base title={title} description={description} jsonld={ld} app labels={[["Tools", `${n}, for images and PDFs`], ["Files uploaded", "None. Everything runs in your browser"]]}>
   <div class="wrap home">
     <section class="bay" id="bay" aria-labelledby="h-home">
       <div class="bay-head">

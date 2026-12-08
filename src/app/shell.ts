@@ -37,14 +37,17 @@ const search = async () => {
   hits = q ? all.map((t) => [t, score(t, q)] as const).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 30).map((x) => x[0]) : [...recent().map((id) => all.find((t) => t.id === id)).filter(Boolean), ...all].filter((t, i, a) => a.indexOf(t) === i).slice(0, 12);
   sel = 0; draw();
 };
-const openPalette = () => { input.value = ""; dlg.showModal(); search(); };
+const openPalette = (q = "") => { input.value = q; dlg.showModal(); search(); };
+// A search from the address bar or a search engine arrives as ?q=, and opens the finder with that query.
+const asked = new URLSearchParams(location.search).get("q");
+if (asked) whenShown(() => { openPalette(asked.slice(0, 80)); history.replaceState(null, "", location.pathname + location.hash); });
 input.addEventListener("input", search);
 input.addEventListener("keydown", (e) => {
   if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); sel = (sel + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % (hits.length || 1); draw(); }
   if (e.key === "Enter" && hits[sel]) location.href = `/${hits[sel].id}`;
 });
 dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
-document.querySelectorAll("[data-palette]").forEach((b) => b.addEventListener("click", openPalette));
+document.querySelectorAll("[data-palette]").forEach((b) => b.addEventListener("click", () => openPalette()));
 addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); dlg.open ? dlg.close() : openPalette(); } });
 if (/Win|Linux/.test(navigator.platform)) document.querySelectorAll("kbd").forEach((k) => (k.textContent = "Ctrl K"));
 if ("serviceWorker" in navigator && !import.meta.env.DEV) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => { /* Offline support is optional. A navigation can also abort registration. */ }));

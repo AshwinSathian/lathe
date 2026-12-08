@@ -1,4 +1,10 @@
+# Every page here is meant to be found, quoted and linked by search engines and AI answer engines.
+# Content signals (contentsignals.org): search indexing and use in AI answers are welcome.
 User-agent: *
+Content-Signal: search=yes, ai-input=yes
 Allow: /
+
+# A short summary for language models: https://lathe.ashwinsathian.com/llms.txt
+# The full reference in one file: https://lathe.ashwinsathian.com/llms-full.txt
 
 Sitemap: https://lathe.ashwinsathian.com/sitemap-index.xml
