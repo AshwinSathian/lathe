@@ -1,6 +1,8 @@
 import { zipSync } from "fflate";
 export interface In { id: string; name: string; type: string; size: number; blob: Blob; restricted?: boolean }
-export interface Out { name: string; type: string; bytes?: Uint8Array; text?: string; bitmap?: ImageBitmap; note?: string; failed?: string[]; reused?: boolean; swatches?: string[]; width?: number; height?: number }
+/** Something a file would have shared: removed from the copy, left for the person, or kept on purpose. */
+export interface Finding { level: "fixed" | "needs" | "kept"; what: string; detail?: string; tool?: string }
+export interface Out { name: string; type: string; bytes?: Uint8Array; text?: string; bitmap?: ImageBitmap; note?: string; failed?: string[]; reused?: boolean; swatches?: string[]; width?: number; height?: number; findings?: Finding[]; unchecked?: string }
 export interface Ctx {
   preview: boolean;
   progress(p: number, label?: string): void;

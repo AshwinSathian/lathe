@@ -21,6 +21,7 @@ libheif is LGPL-3.0. Lathe loads it as a separate, unmodified JavaScript and Web
 | [imagetracerjs](https://www.npmjs.com/package/imagetracerjs) | 1.2.6 | Unlicense |
 | [libheif-js](https://www.npmjs.com/package/libheif-js) | 1.23.5 | LGPL-3.0 |
 | [marked](https://www.npmjs.com/package/marked) | 18.4.0 | MIT |
+| [mediabunny](https://www.npmjs.com/package/mediabunny) | 1.66.5 | MPL-2.0 |
 | [pdf-lib](https://www.npmjs.com/package/pdf-lib) | 1.17.1 | MIT |
 | [pdfjs-dist](https://www.npmjs.com/package/pdfjs-dist) | 6.5.438 | Apache-2.0 |
 | [svgo](https://www.npmjs.com/package/svgo) | 4.1.0 | MIT |

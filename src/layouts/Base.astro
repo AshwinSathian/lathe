@@ -2,7 +2,7 @@
 import "../styles/global.css";
 import font from "../fonts/bricolage-grotesque.woff2?url";
 import { siteGraph, version } from "../data/site";
-import { shelf, tools, type Tool } from "../data/tools";
+import { shelf, tools, KINDS, KIND_NAME, type Tool } from "../data/tools";
 import { GLYPHS } from "../data/glyphs";
 interface Props { title: string; description: string; jsonld?: object[]; image?: string; imageAlt?: string; modified?: string; markdown?: string; type?: "website" | "article"; app?: boolean; tool?: Tool; labels?: [string, string][]; noindex?: boolean; }
 const { title, description, jsonld = [], image = "/og.png", imageAlt = "Lathe: image and PDF tools that run in your browser", modified, markdown, type = "website", app = false, tool, labels = [["Price", "Free, with no account"], ["Files uploaded", "None. It runs in your browser"]], noindex = false } = Astro.props;
@@ -52,8 +52,8 @@ const count = tools.filter((t) => !t.run).length;
     {app && <nav class="rail" id="rail" aria-label="Tools">
       <a class="rail-home" href="/" aria-current={home ? "page" : undefined}><svg class="ico"><use href="#g-home" /></svg>Workbench</a>
       <section class="rail-recent" hidden aria-labelledby="rail-recent"><h2 id="rail-recent"><svg class="ico"><use href="#g-recent" /></svg>Recent</h2><ul></ul></section>
-      {(["image", "pdf"] as const).map((kind) => <section class={`rail-kind ${kind}`} aria-labelledby={`rail-${kind}`}>
-        <h2 id={`rail-${kind}`}>{kind === "pdf" ? "PDF" : "Images"}</h2>
+      {KINDS.map((kind) => <section class={`rail-kind ${kind}`} aria-labelledby={`rail-${kind}`}>
+        <h2 id={`rail-${kind}`}>{KIND_NAME[kind]}</h2>
         {shelf(kind).map(({ g, items }) => <details open={here?.kind === kind && here?.group === g}><summary><svg class="ico"><use href={`#g-${g.toLowerCase()}`} /></svg>{g}<small>{items.length}</small></summary><ul>{items.map((t) => <li><a href={`/${t.id}`} aria-current={tool?.id === t.id ? "page" : undefined}>{t.name}</a></li>)}</ul></details>)}
       </section>)}
       <div class="rail-foot"><a href="/docs"><svg class="ico"><use href="#g-docs" /></svg>Documentation</a><a href="/docs/verify-privacy"><svg class="ico"><use href="#g-shield" /></svg>Verify privacy</a><a href="https://github.com/AshwinSathian/lathe" rel="noopener"><svg class="ico"><use href="#g-code" /></svg>Source code</a><small>Lathe {version} · {count} tools</small></div>

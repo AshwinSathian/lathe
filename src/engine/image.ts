@@ -36,7 +36,7 @@ async function hide(img: ImageData, boxes: { x: number; y: number; w: number; h:
 
 
 /** Keeps only the chunks needed to draw the image, and stops at IEND. */
-function stripPng(b: Uint8Array) {
+export function stripPng(b: Uint8Array) {
   const allow = new Set(["IHDR", "PLTE", "IDAT", "IEND", "tRNS", "gAMA", "cHRM", "sRGB", "iCCP", "sBIT", "pHYs", "acTL", "fcTL", "fdAT"]);
   const parts: Uint8Array[] = [b.subarray(0, 8)], v = new DataView(b.buffer, b.byteOffset, b.byteLength);
   for (let i = 8; i + 12 <= b.length;) {

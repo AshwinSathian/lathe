@@ -32,6 +32,7 @@ Measured on 2026-11-22 with Lathe's release candidate in headless Chromium on a 
 - **HEIC export:** needs a browser with an HEVC encoder. It is tested in Safari's engine on macOS.
 - **Text in generated PDFs:** Markdown to PDF, Word to PDF, Excel to PDF and Fill PDF use standard PDF fonts, which cover Western European characters. They refuse other scripts and name the characters instead of printing `?`.
 - **Word and Excel files:** at most 400 MB once unpacked.
+- **Video:** the source is read in pieces, but the new file is built in memory, so a video needs about its own size in free memory. On the test machine, a 285 MB 1080p MOV was cleaned of metadata in 1.0 s, and a 30-second clip was cut from it in 0.3 s.
 
 ## What a conversion can lose
 

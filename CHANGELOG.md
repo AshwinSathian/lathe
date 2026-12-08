@@ -4,7 +4,14 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-08
+
 ### Added
+
+- Check before sharing: drop PDFs, Word files or photos to see what they would give away beyond what shows, and get a cleaned copy. It finds text hidden under boxes or coloured like the page, earlier versions saved inside a PDF, comments, tracked changes, authors, attached files, scripts, hidden layers, template paths, session IDs, photo locations, camera serial numbers and hidden thumbnails. Each finding says whether it was removed or needs you, and the result lists what was not checked
+- Video tools: Remove video metadata, Trim video, Extract audio and Change video format. They copy picture and sound into a new file without re-encoding, so quality is unchanged and a 285 MB video takes about a second. Remove video metadata names and removes the recording location (iPhone and Android forms), phone model, date, software and author, and drops GoPro, Apple, drone and camera-motion data tracks, which can hold GPS readings. Trims play from exactly the chosen moment. None of the tools carry metadata over. Check before sharing takes videos too, and videos dropped on the home page or opened with the installed app go to the video tools
+- Scan to PDF: turn phone photos of pages into a straight, searchable PDF, or scan with the camera. Lathe finds each page's corners, corrects the angle, works out the paper's real shape from the camera's geometry, evens out shadows and makes the paper white. Black and white pages are stored at one bit per pixel. In the camera view the page is outlined live and photographed once it is held still. Corners can be dragged, with a magnifier, or moved with the keyboard. Only this page may ask for the camera
+- Redact PDF can find personal details for you: email addresses, phone and card numbers, IBANs, US, UK and Indian ID numbers, optionally IP addresses and dates, and any words you type. Each match gets a dashed box to check before applying. Card numbers, IBANs and Aadhaar numbers must pass their check digits. Pages that are pictures of text are named, and can be read with OCR first
 
 - Every page has its own link preview card, drawn at build time in the app's style: the home page, all 86 tools, the docs index, each doc and the privacy page. Previews in Slack and similar apps also show two labelled facts, such as whether files are uploaded
 - Search Lathe from the browser's address bar. A query opens the tool finder on the workbench, and search engines can use the same address
@@ -235,6 +242,7 @@ First public release, with 60 tools and 22 preset format conversions.
 - Markdown links accept only web and mail addresses
 - Files are stored for a tool handoff only when you choose the next tool
 
+[1.2.0]: https://github.com/AshwinSathian/lathe/releases/tag/v1.2.0
 [1.1.0]: https://github.com/AshwinSathian/lathe/releases/tag/v1.1.0
 [1.0.0]: https://github.com/AshwinSathian/lathe/releases/tag/v1.0.0
 [0.1.9]: https://github.com/AshwinSathian/lathe/releases/tag/v0.1.9

@@ -112,6 +112,8 @@ async function ocr({ bitmap, lang }: { bitmap: ImageBitmap; lang: string }) {
   const words = (data.blocks ?? []).flatMap((b: any) => b.paragraphs.flatMap((p: any) => p.lines.flatMap((l: any) => l.words.map((x: any) => ({ text: x.text, ...x.bbox })))));
   return { text: data.text as string, words };
 }
+/** Word boxes in the bitmap's pixels, for pages that have no text layer. */
+export const ocrWords = async (bitmap: ImageBitmap, lang: string): Promise<{ text: string; x0: number; y0: number; x1: number; y1: number }[]> => (await ocr({ bitmap, lang })).words;
 
 async function rasterSvg({ text }: { text: string }) {
   // Parsed and re-serialised without scripts; drawn through <img>, which cannot run them or load anything.
@@ -154,7 +156,14 @@ const OPS: Record<string, (a: any, progress?: (got: number, total: number) => vo
   async render({ doc, key, page, dpi, gray }) { const d = await openPdf(key, doc), c = await renderPage(d, page, dpi / 72, gray); return createImageBitmap(c); },
   async text({ doc, key, page }) {
     const d = await openPdf(key, doc), pg = await d.getPage(page + 1), vp = pg.getViewport({ scale: 1 }), tc = await pg.getTextContent();
-    return tc.items.filter((x: any) => "str" in x).map((x: any) => { const [a, b, , , e, f] = mul(vp.transform, x.transform); return { str: x.str, x: e, y: vp.height - f, w: x.width, h: Math.hypot(a, b) || x.height }; });
+    return tc.items.filter((x: any) => "str" in x).map((x: any) => {
+      const [a, b, , , e, f] = mul(vp.transform, x.transform);
+      // The area the text covers on the page as shown, whatever its direction: along the baseline by its width, and up by its size.
+      const [ta, tb, tc2, td, te, tf] = x.transform, len = Math.hypot(ta, tb) || 1, up = Math.hypot(tc2, td) || x.height || 1;
+      const pts = [[0, -0.2], [1, -0.2], [1, 1], [0, 1]].map(([s, t]) => { const px = te + (ta / len) * x.width * s + (tc2 / up) * up * t, py = tf + (tb / len) * x.width * s + (td / up) * up * t; return [vp.transform[0] * px + vp.transform[2] * py + vp.transform[4], vp.transform[1] * px + vp.transform[3] * py + vp.transform[5]]; });
+      const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+      return { str: x.str, x: e, y: vp.height - f, w: x.width, h: Math.hypot(a, b) || x.height, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
+    });
   },
   async images({ doc, key, page, minSize }) {
     const d = await openPdf(key, doc), pg = await d.getPage(page + 1), { OPS: O } = await pdfjs, ops = await pg.getOperatorList(), out: ImageBitmap[] = [], seen = new Set<string>();

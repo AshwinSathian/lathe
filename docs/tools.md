@@ -119,7 +119,8 @@ Generated from [`src/data/tools.ts`](../src/data/tools.ts) by `npm run docs`.
 |---|---|---|
 | [Password protect PDF](https://lathe.ashwinsathian.com/protect-pdf) | Encrypt a PDF with AES-256 and control printing and copying. | qpdf in WebAssembly |
 | [Unlock PDF](https://lathe.ashwinsathian.com/unlock-pdf) | Remove a PDF's password when you know it, and clear its restrictions. | qpdf in WebAssembly |
-| [Redact PDF](https://lathe.ashwinsathian.com/redact-pdf) | Black out text and images so they are really gone from the file. | PDF.js, pdf-lib |
+| [Redact PDF](https://lathe.ashwinsathian.com/redact-pdf) | Black out text and images so they are really gone, and let Lathe find the personal details to mark. | PDF.js, pdf-lib |
+| [Check before sharing](https://lathe.ashwinsathian.com/share-check) | See what a PDF, Word file, photo or video would give away, and get a copy without it. | pdf-lib, PDF.js, OOXML reader, exifr, Mediabunny |
 | [Edit PDF metadata](https://lathe.ashwinsathian.com/pdf-metadata) | Change or wipe a PDF's title, author and hidden properties. | pdf-lib |
 
 ### Annotate
@@ -136,6 +137,7 @@ Generated from [`src/data/tools.ts`](../src/data/tools.ts) by `npm run docs`.
 | Tool | What it does | Runs on |
 |---|---|---|
 | [Images to PDF](https://lathe.ashwinsathian.com/images-to-pdf) | Turn photos, scans and HEIC images into one PDF. | pdf-lib |
+| [Scan to PDF](https://lathe.ashwinsathian.com/scan-to-pdf) | Turn phone photos of pages into a straight, clean, searchable PDF, or scan with your camera. | Canvas, Tesseract, pdf-lib |
 | [PDF to images](https://lathe.ashwinsathian.com/pdf-to-images) | Export pages as JPEG, PNG, WebP or AVIF at up to 600 dpi. | PDF.js, WebAssembly codecs |
 | [PDF to text](https://lathe.ashwinsathian.com/pdf-to-text) | Extract a PDF's text, as plain text or Markdown with headings. | PDF.js |
 | [Extract images from PDF](https://lathe.ashwinsathian.com/extract-images) | Save every photo and graphic embedded in a PDF. | PDF.js |

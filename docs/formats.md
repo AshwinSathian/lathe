@@ -20,6 +20,17 @@
 
 Lathe reads standard PDF files, including those encrypted with RC4 or AES when you have the password. It writes AES-256 encryption. It does not edit XFA forms or create certificate-based digital signatures.
 
+## Video and audio
+
+| Container | Open | Save as | Notes |
+|---|---|---|---|
+| MP4, M4V | Yes | MP4, MOV, MKV, WebM | |
+| MOV | Yes | MP4, MOV, MKV, WebM | iPhone videos |
+| MKV | Yes | MP4, MOV, MKV, WebM | Holds almost any codec |
+| WebM | Yes | MP4, MOV, MKV, WebM | VP8, VP9 or AV1 video, with Opus or Vorbis sound |
+
+Lathe copies compressed video and sound into a new container and never re-encodes them, so any codec the source holds can move to a container that allows it. Extract audio saves AAC as M4A, MP3 as MP3, Opus and Vorbis as Ogg, FLAC as FLAC, PCM as WAV, and anything else as MKA. Your browser does not need to be able to play a video for Lathe to process it.
+
 ## Word and Excel
 
 | Format | Open | Save as | Notes |

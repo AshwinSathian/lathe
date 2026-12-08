@@ -1,7 +1,7 @@
 // Word and Excel files, read and typeset on this device. DOCX and XLSX are zipped XML, so no Office install or server is needed.
 import { unzipSync } from "fflate";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
-import { Say, bytesOf, eachFile as each, stem, zipOut, type Ctx, type In, type Run as Tool } from "./core";
+import { Say, bytesOf, eachFile as each, stem, zipOut, type Ctx, type Finding, type In, type Run as Tool } from "./core";
 import { encode, load as loadImage, sniff } from "./codecs";
 import { SIZES, addOutline, listChars, safeUri, saved, unsupported } from "./pdf";
 
@@ -912,3 +912,125 @@ export const officeTools: Record<string, Tool> = {
     return { name: `${stem(f.name)}.pdf`, type: "application/pdf", bytes: await saved(doc), note: [`${sheets.length} sheet${sheets.length === 1 ? "" : "s"} on ${total} page${total === 1 ? "" : "s"}.`, lostNote(lost)].filter(Boolean).join(" ") };
   }),
 };
+
+/* Check before sharing */
+const escXml = (s: string, attr = false) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(attr ? /"/g : /$^/, "&quot;");
+/** Writes back what xml() read. Comments and processing instructions are dropped, which Word does not need. */
+export const serialize = (x: X): string => x.c.map((k) => (typeof k === "string" ? escXml(k) : `<${k.n}${Object.entries(k.a).map(([a, v]) => ` ${a}="${escXml(v, true)}"`).join("")}${k.c.length ? `>${serialize(k)}</${k.n}>` : "/>"}`)).join("");
+const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+/** Removes elements by name at any depth. Unwraps those in `unwrap`, keeping what they hold. Returns how many it touched. */
+function prune(x: X, drop: (k: X) => boolean, unwrap = new Set<string>()): number {
+  let n = 0; const next: (X | string)[] = [];
+  for (const k of x.c) {
+    if (typeof k === "string") { next.push(k); continue; }
+    if (drop(k)) { n++; continue; }
+    n += prune(k, drop, unwrap);
+    if (unwrap.has(k.n)) { n++; next.push(...k.c); } else next.push(k);
+  }
+  x.c = next;
+  return n;
+}
+/** Drops session IDs from every element, which otherwise tie paragraphs to the editing sessions that wrote them. */
+const unRsid = (x: X): void => { for (const k of Object.keys(x.a)) if (/^w:rsid/.test(k)) delete x.a[k]; for (const c of x.c) if (typeof c !== "string") unRsid(c); };
+const authorsOf = (els: X[]) => [...new Set(els.map((e) => e.a["w:author"]).filter(Boolean))];
+const named = (list: string[]) => (list.length ? ` by ${list.slice(0, 4).join(", ")}${list.length > 4 ? ` and ${list.length - 4} more` : ""}` : "");
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const CHANGE_MARKS = new Set(["w:rPrChange", "w:pPrChange", "w:sectPrChange", "w:tblPrChange", "w:trPrChange", "w:tcPrChange", "w:tblGridChange", "w:numberingChange"]);
+const COMMENT_MARKS = new Set(["w:commentRangeStart", "w:commentRangeEnd", "w:commentReference"]);
+const hiddenRun = (k: X) => k.n === "w:r" && on(path(k, "w:rPr", "w:vanish")) === true;
+
+/** Finds what a Word file would share beyond its visible text, and returns a copy without it. */
+export async function docxCheck(f: In, deepImage: (name: string, bytes: Uint8Array) => Promise<{ findings: Finding[]; bytes?: Uint8Array }>) {
+  const bytes = await bytesOf(f), z = unpack(f, bytes, "Word"), main = mainPart(z, f, "Word"), findings: Finding[] = [], enc = new TextEncoder();
+  const write = (p: string, x: X) => { z[p] = enc.encode(XML_HEAD + serialize(x)); };
+  const dropPart = (p: string) => {
+    delete z[p];
+    const ct = part(z, "[Content_Types].xml");
+    if (ct) { prune(ct, (k) => k.n === "Override" && k.a.PartName === `/${p}`); write("[Content_Types].xml", ct); }
+    // Every relationship that points at the part goes too, or Word reports the file as damaged.
+    for (const r of Object.keys(z).filter((k) => k.endsWith(".rels"))) {
+      const x = part(z, r), dir = r.replace(/_rels\/[^/]+\.rels$/, "");
+      if (x && prune(x, (k) => k.n === "Relationship" && k.a.TargetMode !== "External" && resolve(dir, k.a.Target ?? "") === p)) write(r, x);
+    }
+  };
+
+  // Properties
+  const core = part(z, "docProps/core.xml");
+  if (core) {
+    const fields: [string, string][] = [["dc:creator", "author"], ["cp:lastModifiedBy", "last edited by"], ["dc:title", "title"], ["dc:subject", "subject"], ["dc:description", "comments"], ["cp:keywords", "keywords"], ["cp:category", "category"], ["cp:revision", "revision number"]];
+    const set = fields.map(([n, l]) => [l, txt(all(core, n)[0]).trim()]).filter(([, v]) => v);
+    if (set.length) {
+      findings.push({ level: "fixed", what: "Document properties", detail: set.map(([l, v]) => `${l}: ${v}`).join("; ") });
+      prune(core, (k) => fields.some(([n]) => n === k.n)); write("docProps/core.xml", core);
+    }
+  }
+  const app = part(z, "docProps/app.xml");
+  if (app) {
+    const keys = ["Company", "Manager", "Template", "TotalTime", "HyperlinkBase"], set = keys.map((k) => [k, txt(all(app, k)[0]).trim()]).filter(([k, v]) => v && !(k === "TotalTime" && v === "0") && !(k === "Template" && /^Normal\.dotm?$/i.test(v)));
+    if (set.length) {
+      findings.push({ level: "fixed", what: "Application properties", detail: set.map(([k, v]) => (k === "TotalTime" ? `editing time: ${v} minutes` : `${k.toLowerCase()}: ${v}`)).join("; ") });
+      prune(app, (k) => keys.includes(k.n)); write("docProps/app.xml", app);
+    }
+  }
+  if (z["docProps/custom.xml"]) {
+    const props = all(part(z, "docProps/custom.xml"), "property").map((p) => `${p.a.name}: ${txt(p).trim()}`);
+    findings.push({ level: "fixed", what: "Custom properties", detail: props.slice(0, 6).join("; ") || undefined });
+    dropPart("docProps/custom.xml");
+  }
+
+  // The body, headers, footers and notes
+  const textParts = Object.keys(z).filter((k) => /^word\/(glossary\/)?(document|header\d*|footer\d*|footnotes|endnotes)\.xml$/.test(k) || k === main);
+  let ins = 0, del = 0, fmt = 0, hidden = 0, anchors = 0; const changeAuthors = new Set<string>(), hiddenText: string[] = [];
+  for (const p of new Set(textParts)) {
+    const x = part(z, p); if (!x) continue;
+    const insEls = [...all(x, "w:ins"), ...all(x, "w:moveTo")], delEls = [...all(x, "w:del"), ...all(x, "w:moveFrom")];
+    for (const a of authorsOf([...insEls, ...delEls])) changeAuthors.add(a);
+    ins += insEls.length; del += delEls.length;
+    for (const h of all(x, "w:r").filter(hiddenRun)) hiddenText.push(txt(h));
+    // Accept every tracked change: deletions go, insertions stay as ordinary text, formatting changes keep their result.
+    fmt += prune(x, (k) => CHANGE_MARKS.has(k.n));
+    prune(x, (k) => k.n === "w:del" || k.n === "w:moveFrom" || k.n === "w:moveFromRangeStart" || k.n === "w:moveFromRangeEnd" || k.n === "w:moveToRangeStart" || k.n === "w:moveToRangeEnd", new Set(["w:ins", "w:moveTo"]));
+    hidden += prune(x, hiddenRun);
+    anchors += prune(x, (k) => COMMENT_MARKS.has(k.n));
+    unRsid(x);
+    write(p, x);
+  }
+  if (ins || del || fmt) findings.push({ level: "fixed", what: "Tracked changes", detail: `${[ins && plural(ins, "insertion"), del && plural(del, "deletion"), fmt && plural(fmt, "formatting change")].filter(Boolean).join(", ")}${named([...changeAuthors])}. The copy accepts them all, so deleted text is gone and inserted text stays.` });
+  const commentParts = Object.keys(z).filter((k) => /^word\/(glossary\/)?(comments|commentsExtended|commentsIds|commentsExtensible|people)\.xml$/.test(k));
+  const commentEls = commentParts.filter((k) => /comments\.xml$/.test(k)).flatMap((k) => all(part(z, k), "w:comment"));
+  if (commentEls.length || anchors) {
+    findings.push({ level: "fixed", what: "Comments", detail: `${plural(commentEls.length, "comment")}${named(authorsOf(commentEls))}.` });
+    commentParts.forEach(dropPart);
+  }
+  if (hidden) findings.push({ level: "fixed", what: "Hidden text", detail: `${plural(hidden, "passage")} formatted as hidden: “${hiddenText.join(" ").replace(/\s+/g, " ").trim().slice(0, 80)}”` });
+
+  // Settings: an attached template's path often names the author's computer account.
+  const settings = part(z, "word/settings.xml");
+  if (settings) {
+    const sRels = rels(z, "word/settings.xml"), tpl = all(settings, "w:attachedTemplate")[0], target = tpl && sRels.get(tpl.a["r:id"])?.target;
+    if (tpl) {
+      findings.push({ level: "fixed", what: "Template location", detail: target ? `The file records where its template was: ${target}` : "The file records the template it was made from." });
+      prune(settings, (k) => k.n === "w:attachedTemplate");
+      const rx = part(z, "word/_rels/settings.xml.rels"); if (rx && prune(rx, (k) => k.a.Id === tpl.a["r:id"])) write("word/_rels/settings.xml.rels", rx);
+    }
+    const rsids = all(settings, "w:rsid").length;
+    if (rsids > 1) { findings.push({ level: "fixed", what: "Editing session IDs", detail: `${rsids} IDs that can link this file to other documents edited in the same sessions.` }); prune(settings, (k) => k.n === "w:rsids"); }
+    write("word/settings.xml", settings);
+  }
+  const custom = Object.keys(z).filter((k) => /^customXml\/item\d+\.xml$/.test(k));
+  if (custom.length) findings.push({ level: "kept", what: "Custom XML data", detail: `${plural(custom.length, "data part")} used by templates or document management systems. Lathe keeps them, because removing them can break the document.` });
+
+  // Embedded files and pictures
+  const embedded = Object.keys(z).filter((k) => /^word\/(glossary\/)?embeddings\//.test(k));
+  if (embedded.length) findings.push({ level: "needs", what: "Embedded files", detail: `${embedded.map((k) => k.split("/").pop()).join(", ")}. An embedded spreadsheet or document carries all of its own data, not just what shows on the page. Delete the object in Word, or paste it as a picture.` });
+  // A saved preview of the first page, which can show text as it was before tracked changes were accepted.
+  const thumbs = Object.keys(z).filter((k) => /^docProps\/thumbnail\.\w+$/i.test(k));
+  if (thumbs.length) { findings.push({ level: "fixed", what: "Saved preview picture", detail: "A picture of the first page, saved when the file was last saved." }); thumbs.forEach(dropPart); }
+  for (const k of Object.keys(z).filter((k) => /\/media\/[^/]+$/.test(k))) {
+    const r = await deepImage(k.split("/").pop(), z[k]);
+    for (const x of r.findings) findings.push({ ...x, what: `Picture ${k.split("/").pop()}: ${x.what}` });
+    if (r.bytes) z[k] = r.bytes;
+  }
+  const { zipSync } = await import("fflate");
+  return { findings, bytes: zipSync(Object.fromEntries(Object.entries(z).map(([k, v]) => [k, [v, { level: 6 }]]))) as Uint8Array };
+}
