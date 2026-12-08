@@ -1,6 +1,6 @@
 {
   "name": "lathe",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Image and PDF tools that run entirely in your browser. HEIC, AVIF, redaction, encryption, OCR and on-device AI, with no uploads.",
   "license": "MIT",

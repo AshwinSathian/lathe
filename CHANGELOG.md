@@ -4,6 +4,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-08
+
 ### Added
 
 - Check before sharing: drop PDFs, Word files or photos to see what they would give away beyond what shows, and get a cleaned copy. It finds text hidden under boxes or coloured like the page, earlier versions saved inside a PDF, comments, tracked changes, authors, attached files, scripts, hidden layers, template paths, session IDs, photo locations, camera serial numbers and hidden thumbnails. Each finding says whether it was removed or needs you, and the result lists what was not checked
@@ -240,6 +242,7 @@ First public release, with 60 tools and 22 preset format conversions.
 - Markdown links accept only web and mail addresses
 - Files are stored for a tool handoff only when you choose the next tool
 
+[1.2.0]: https://github.com/AshwinSathian/lathe/releases/tag/v1.2.0
 [1.1.0]: https://github.com/AshwinSathian/lathe/releases/tag/v1.1.0
 [1.0.0]: https://github.com/AshwinSathian/lathe/releases/tag/v1.0.0
 [0.1.9]: https://github.com/AshwinSathian/lathe/releases/tag/v0.1.9
