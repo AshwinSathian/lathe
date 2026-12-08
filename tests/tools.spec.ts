@@ -59,6 +59,7 @@ test("blank pages are found and removed", async ({ page }) => { await open(page,
 
 const pdfText = (page: Page, o: { b64: string }, password = "") => page.evaluate(async ([b64, pw]) => {
   const pdfjs: any = await import(/* @vite-ignore */ (performance.getEntriesByType("resource") as any[]).map((r) => r.name).find((n) => /\/pdf[-.][^/]*\.js$/.test(n) && !/worker/.test(n)) ?? "");
+  while (!pdfjs.GlobalWorkerOptions.workerSrc) await new Promise((r) => setTimeout(r, 20)); // the app sets it just after the module loads
   const d = await pdfjs.getDocument({ data: Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), password: pw }).promise; let t = "";
   for (let i = 1; i <= d.numPages; i++) t += (await (await d.getPage(i)).getTextContent()).items.map((x: any) => x.str).join(" ");
   return t;
