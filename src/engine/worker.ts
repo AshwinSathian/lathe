@@ -18,7 +18,9 @@ async function engine(id: string): Promise<Run> {
   const { shareTools } = await import("./share");
   if (shareTools[id]) return shareTools[id];
   const { scanTools } = await import("./scan");
-  return scanTools[id];
+  if (scanTools[id]) return scanTools[id];
+  const { videoTools } = await import("./video");
+  return videoTools[id];
 }
 
 self.onmessage = async ({ data: m }) => {

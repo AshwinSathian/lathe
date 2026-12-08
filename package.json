@@ -64,6 +64,7 @@
     "imagetracerjs": "^1.2.6",
     "libheif-js": "^1.23.5",
     "marked": "^18.4.0",
+    "mediabunny": "^1.66.5",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
     "svgo": "^4.1.0",

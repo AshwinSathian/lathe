@@ -33,7 +33,7 @@ test("caching matches each kind of file", async ({ request }) => {
 test("discovery files are right", async ({ request }) => {
   expect(await (await request.get("/robots.txt")).text()).toContain(`Sitemap: ${base}/sitemap-index.xml`);
   const map = await (await request.get("/sitemap-0.xml")).text(); expect(map.match(/<loc>/g).length).toBe(tools.length + docPages.length + 3); // Tools, docs, and the home, privacy and docs index pages.
-  expect(await (await request.get("/llms.txt")).text()).toContain(`${tools.length} free image and PDF tools`);
+  expect(await (await request.get("/llms.txt")).text()).toContain(`${tools.length} free image, PDF and video tools`);
   expect((await request.get("/og.png")).headers()["content-type"]).toBe("image/png");
   expect((await request.get("/no-such-page")).status()).toBe(404);
 });

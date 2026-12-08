@@ -288,6 +288,7 @@ async function showCurrent() {
   }
   if (tool.editor === "sign") { try { await signSetup(f); } catch (e) { editorFailed(e); } return; }
   if (tool.kind === "pdf" && isPdfFile(f)) { await showPdf(f); return; }
+  if (tool.kind === "video") { showVideo(f); return; }
   // Documents and text are not decoded until the run, so the bench just names the file.
   if (!tool.accepts.includes("image") || !looksImage(f)) { view.className = "view"; view.replaceChildren(el("p", { style: "text-align:center;max-width:36ch", textContent: `${f.name}, ${fmtSize(f.size)}. Ready to convert.` })); go.disabled = !ready(); return; }
   await showImage(f);
@@ -312,6 +313,24 @@ async function showPdf(f: In | Out, blob?: Blob) {
   }
 }
 
+let videoUrl = "";
+const clock = (s: number) => { const m = Math.floor(s / 60), r = s - m * 60; return `${m}:${r < 10 ? "0" : ""}${r.toFixed(1)}`; };
+function showVideo(f: In) {
+  if (videoUrl) URL.revokeObjectURL(videoUrl);
+  videoUrl = URL.createObjectURL(f.blob);
+  const v = el("video", { src: videoUrl, controls: true, playsInline: true, preload: "metadata", className: "clip", "aria-label": f.name }) as HTMLVideoElement;
+  // The browser may not play every codec a container holds, but the tools copy it all the same.
+  v.onerror = () => v.replaceWith(el("p", { style: "text-align:center;max-width:36ch", textContent: `${f.name}, ${fmtSize(f.size)}. This browser cannot play it, but Lathe can still process it.` }));
+  const box = el("div", { className: "clipbox" }, v);
+  view.className = "view"; view.replaceChildren(box);
+  if (tool.editor === "trim") {
+    const set = (k: string) => () => { const i = controlsHost.querySelector<HTMLInputElement>(`#c-${k}`); i.value = clock(v.currentTime); i.dispatchEvent(new Event("input", { bubbles: true })); say(`${k === "start" ? "Start" : "End"} set to ${i.value}.`); };
+    const at = (k: string, label: string) => { const b = el("button", { className: "btn alt small", type: "button", textContent: label }); b.onclick = set(k); return b; };
+    box.append(el("div", { style: "display:flex;gap:8px;justify-content:center" }, at("start", "Start here"), at("end", "End here")));
+    hint("Play or scrub to a moment, then choose Start here or End here.");
+  }
+  go.disabled = !ready();
+}
 const paint = (c: HTMLCanvasElement, b: ImageBitmap) => { c.width = b.width; c.height = b.height; c.getContext("2d").drawImage(b, 0, 0); };
 async function showImage(f: In) {
   view.className = "view"; view.replaceChildren(el("p", { textContent: "Opening…" })); quadApi = null;

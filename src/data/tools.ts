@@ -6,12 +6,12 @@ export type Control =
   | { k: string; type: "toggle"; label: string; def: boolean; when?: Record<string, unknown> }
   | { k: string; type: "color"; label: string; def: string; when?: Record<string, unknown> };
 
-export type Editor = "crop" | "pages" | "regions" | "sign" | "form" | "scan";
+export type Editor = "crop" | "pages" | "regions" | "sign" | "form" | "scan" | "trim";
 export interface Tool {
   id: string;
   run?: string; // engine id, when this page is a preset of another tool
   name: string;
-  kind: "image" | "pdf";
+  kind: Kind;
   group: string;
   blurb: string;
   detail: string;
@@ -39,6 +39,7 @@ const c = (k: string, label: string, def: string, when?: Record<string, unknown>
 const IMG = "image/*,.heic,.heif,.avif,.jxl,.tif,.tiff,.bmp,.ico,.svg";
 const PDF = "application/pdf,.pdf";
 const DOCX = ".docx";
+const VIDEO = "video/mp4,video/quicktime,video/webm,video/x-matroska,.mp4,.m4v,.mov,.mkv,.webm";
 const FORMATS: [string, string][] = [["jpeg", "JPEG"], ["png", "PNG"], ["webp", "WebP"], ["avif", "AVIF"], ["jxl", "JPEG XL"], ["heic", "HEIC"], ["gif", "GIF"], ["tiff", "TIFF"], ["bmp", "BMP"], ["ico", "ICO"]];
 const quality = (def = 80) => r("quality", "Quality", 1, 100, 1, def, "%");
 const range = (label = "Pages", placeholder = "1-3, 5, 8-") => t("pages", label, "", placeholder);
@@ -127,6 +128,11 @@ const base: Tool[] = [
   { id: "excel-to-pdf", name: "Excel to PDF", noun: "spreadsheet", kind: "pdf", group: "Convert", blurb: "Print XLSX and CSV sheets to a tidy PDF that fits the page.", detail: "Cells keep their number and date formats, bold text and fill colours, and each sheet gets a bookmark. Wide sheets turn landscape and shrink to fit, and columns that still do not fit continue on following pages. Lathe prints the values Excel last saved and does not recalculate formulas. Charts and pictures are not included.", accepts: ".xlsx,.csv,.tsv", multi: true, tech: "OOXML reader, pdf-lib", controls: [s("size", "Page size", [["a4", "A4"], ["letter", "US Letter"]]), s("orient", "Orientation", [["auto", "Auto"], ["portrait", "Portrait"], ["landscape", "Landscape"]]), b("grid", "Gridlines", true), b("repeat", "Repeat the first row on each page", true)] },
   { id: "compare-pdf", name: "Compare PDFs", kind: "pdf", group: "Inspect", blurb: "Highlight what changed between two versions of a document.", detail: "Renders both files page by page and marks what differs at the resolution you choose, then compares their text as well.", accepts: PDF, multi: true, min: 2, tech: "PDF.js", controls: [r("dpi", "Resolution", 72, 200, 1, 110, " dpi"), c("color", "Highlight", "#ff4d00")] },
   { id: "inspect-pdf", name: "PDF inspector", kind: "pdf", group: "Inspect", blurb: "See a PDF's fonts, images, encryption, forms and hidden metadata.", detail: "A full report of what a file contains, including JavaScript and attachments, which is useful before you open or forward a document from someone else.", accepts: PDF, tech: "pdf-lib, PDF.js", controls: [] },
+  // Video: packets are copied, never re-encoded.
+  { id: "remove-video-metadata", name: "Remove video metadata", kind: "video", group: "Privacy", blurb: "Strip the location, phone model, dates and GPS tracks from a video before you share it.", detail: "Phones record where a video was taken, and action cameras and drones add tracks of GPS readings beside the picture. Lathe names what it finds, then copies the picture and sound into a new file without them. Nothing is re-encoded, so quality is unchanged and a long video takes seconds.", accepts: VIDEO, multi: true, tech: "Mediabunny", controls: [] },
+  { id: "trim-video", name: "Trim video", kind: "video", group: "Edit", blurb: "Cut a clip out of a video without re-encoding, so it keeps its quality.", detail: "Choose a start and an end while you watch. Nothing is re-encoded: the frames back to the previous keyframe are kept and marked to be skipped, so the clip plays from exactly where you chose. Metadata such as location is not carried over.", accepts: VIDEO, editor: "trim", tech: "Mediabunny", controls: [t("start", "Start", "0:00", "0:00"), t("end", "End (blank for the end)", "", "1:30")] },
+  { id: "extract-audio", name: "Extract audio", kind: "video", group: "Convert", blurb: "Save a video's sound as its own file, with no loss in quality.", detail: "The sound is copied out as it was recorded, so AAC becomes M4A, Opus becomes Ogg and MP3 stays MP3. Nothing is re-encoded, and metadata such as location is not carried over.", accepts: VIDEO, multi: true, tech: "Mediabunny", controls: [] },
+  { id: "convert-video", name: "Change video format", kind: "video", group: "Convert", blurb: "Move a video between MP4, MOV, MKV and WebM without re-encoding.", detail: "The picture and sound are copied into the new container unchanged. A container that cannot hold a stream, such as WebM with H.264 video, is named rather than converted. MKV holds almost anything. Metadata such as location is not carried over.", accepts: VIDEO, multi: true, tech: "Mediabunny", controls: [s("to", "Convert to", [["mp4", "MP4"], ["mov", "MOV"], ["mkv", "MKV"], ["webm", "WebM"]])] },
 ];
 
 // Search-intent pages: the same engine, preset to one conversion.
@@ -185,8 +191,11 @@ export const FORMAT_FACTS: Record<string, string> = {
 };
 export const tools: Tool[] = [...base, ...conv];
 export const byId = (id: string) => tools.find((x) => x.id === id);
-export const GROUPS = { image: ["Convert", "Optimise", "Edit", "AI", "Privacy", "Create"], pdf: ["Organise", "Optimise", "Security", "Annotate", "Convert", "Inspect"] } as const;
+export const GROUPS = { image: ["Convert", "Optimise", "Edit", "AI", "Privacy", "Create"], pdf: ["Organise", "Optimise", "Security", "Annotate", "Convert", "Inspect"], video: ["Privacy", "Edit", "Convert"] } as const;
+export type Kind = keyof typeof GROUPS;
+export const KINDS = Object.keys(GROUPS) as Kind[];
+export const KIND_NAME: Record<Kind, string> = { image: "Images", pdf: "PDF", video: "Video" };
 /** The conversions people look for most, listed beside the general tools. */
 export const POPULAR = ["heic-to-jpg", "webp-to-png", "png-to-jpg", "jpg-to-heic", "jpg-to-avif", "svg-to-png"].map((id) => tools.find((t) => t.id === id));
 /** The tools a person can pick from in the rail and the library: general tools by group, with the popular conversions under Convert. */
-export const shelf = (kind: "image" | "pdf") => GROUPS[kind].map((g) => ({ g, items: [...tools.filter((t) => t.kind === kind && t.group === g && !t.run), ...(kind === "image" && g === "Convert" ? POPULAR : [])] }));
+export const shelf = (kind: Kind) => GROUPS[kind].map((g) => ({ g, items: [...tools.filter((t) => t.kind === kind && t.group === g && !t.run), ...(kind === "image" && g === "Convert" ? POPULAR : [])] }));

@@ -7,6 +7,10 @@ test-results
 playwright-report
 tests/fixtures/*
 !tests/fixtures/photo.heic
+# Videos with location metadata, made with ffmpeg, which CI does not have.
+!tests/fixtures/phone.mov
+!tests/fixtures/android.mp4
+!tests/fixtures/drone.mp4
 .DS_Store
 .env*
 .dev.vars*

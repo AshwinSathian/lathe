@@ -27,7 +27,7 @@ const draw = () => {
   ul.replaceChildren(...hits.map((t, i) => {
     const li = document.createElement("li"), a = document.createElement("a"), s = document.createElement("small");
     li.role = "none"; a.id = `palette-${i}`; a.role = "option"; a.setAttribute("aria-selected", String(i === sel));
-    a.href = `/${t.id}`; a.tabIndex = -1; a.className = t.kind; a.append(glyph(t.group), Object.assign(document.createElement("span"), { textContent: t.name })); s.textContent = t.kind === "pdf" ? `PDF, ${t.group}` : `Images, ${t.group}`; a.append(s); li.append(a); return li;
+    a.href = `/${t.id}`; a.tabIndex = -1; a.className = t.kind; a.append(glyph(t.group), Object.assign(document.createElement("span"), { textContent: t.name })); s.textContent = `${({ pdf: "PDF", video: "Video" } as Record<string, string>)[t.kind] ?? "Images"}, ${t.group}`; a.append(s); li.append(a); return li;
   }));
   if (hits.length) input.setAttribute("aria-activedescendant", `palette-${sel}`); else input.removeAttribute("aria-activedescendant");
   ul.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });

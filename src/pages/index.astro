@@ -1,6 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
-import { tools, shelf } from "../data/tools";
+import { tools, shelf, KINDS, KIND_NAME } from "../data/tools";
 import { APP, SITE, WEBSITE } from "../data/site";
 const n = tools.length;
 const title = "Lathe: free image and PDF tools that never upload your files";
@@ -14,12 +14,12 @@ const ld = [
 // The first sentence of a blurb is enough to tell two tools apart.
 const short = (s: string) => s.split(/(?<=\.)\s/)[0].replace(/\.$/, "");
 ---
-<Base title={title} description={description} jsonld={ld} app labels={[["Tools", `${n}, for images and PDFs`], ["Files uploaded", "None. Everything runs in your browser"]]}>
+<Base title={title} description={description} jsonld={ld} app labels={[["Tools", `${n}, for images, PDFs and video`], ["Files uploaded", "None. Everything runs in your browser"]]}>
   <div class="wrap home">
     <section class="bay" id="bay" aria-labelledby="h-home">
       <div class="bay-head">
         <h1 id="h-home">Work on your files without giving them away</h1>
-        <p class="lede">{n} tools for images and PDFs that run on your own device. Nothing is uploaded, and there is no account to make.</p>
+        <p class="lede">{n} tools for images, PDFs and video that run on your own device. Nothing is uploaded, and there is no account to make.</p>
       </div>
       <label class="spindle" id="spindle">
         <canvas aria-hidden="true"></canvas>
@@ -52,11 +52,11 @@ const short = (s: string) => s.split(/(?<=\.)\s/)[0].replace(/\.$/, "");
     <section class="library" aria-labelledby="h-lib">
       <div class="lib-head">
         <h2 id="h-lib">All tools</h2>
-        <div class="seg" role="group" aria-label="Show tools for"><button type="button" aria-pressed="true" data-kind="">All</button><button type="button" aria-pressed="false" data-kind="image">Images</button><button type="button" aria-pressed="false" data-kind="pdf">PDF</button></div>
+        <div class="seg" role="group" aria-label="Show tools for"><button type="button" aria-pressed="true" data-kind="">All</button>{KINDS.map((k) => <button type="button" aria-pressed="false" data-kind={k}>{KIND_NAME[k]}</button>)}</div>
         <label class="filter"><svg class="ico" aria-hidden="true"><use href="#g-search" /></svg><input type="search" id="lib-filter" placeholder="Filter tools" aria-label="Filter tools" autocomplete="off" /><kbd aria-hidden="true">/</kbd></label>
       </div>
-      {(["image", "pdf"] as const).map((kind) => <section class="kind" id={kind === "pdf" ? "pdf" : "images"} data-kind={kind} aria-labelledby={`h-${kind}`}>
-        <h3 id={`h-${kind}`}>{kind === "pdf" ? "PDF" : "Images"}</h3>
+      {KINDS.map((kind) => <section class="kind" id={kind === "image" ? "images" : kind} data-kind={kind} aria-labelledby={`h-${kind}`}>
+        <h3 id={`h-${kind}`}>{KIND_NAME[kind]}</h3>
         <div class="groups">{shelf(kind).map(({ g, items }) => <div class="group">
           <h4><svg class="ico" aria-hidden="true"><use href={`#g-${g.toLowerCase()}`} /></svg>{g}</h4>
           <ul class="tiles">{items.map((t) => <li><a class={`tile ${kind}`} href={`/${t.id}`} data-find={`${t.name} ${t.id.replace(/-/g, " ")} ${t.blurb}`.toLowerCase()}><span class="tile-ico" style={`view-transition-name: t-${t.id}`}>{t.run === "convert-image" ? <b aria-hidden="true">{t.id.split("-to-")[1].toUpperCase()}</b> : <svg aria-hidden="true"><use href={`#g-${g.toLowerCase()}`} /></svg>}</span><span class="tile-t"><b>{t.name}</b><small>{short(t.blurb)}</small></span></a></li>)}</ul>
@@ -68,7 +68,7 @@ const short = (s: string) => s.split(/(?<=\.)\s/)[0].replace(/\.$/, "");
     <section class="about" aria-labelledby="h-about">
       <div>
         <h2 id="h-about">What is Lathe?</h2>
-        <p>Lathe is a free, open-source set of {n} image and PDF tools that run entirely in your web browser. It converts, compresses, edits, redacts, signs and encrypts files on your own device using WebAssembly, so your documents are never sent to a server. There is no account or watermark, and the code is MIT licensed.</p>
+        <p>Lathe is a free, open-source set of {n} image, PDF and video tools that run entirely in your web browser. It converts, compresses, edits, redacts, signs and encrypts files on your own device using WebAssembly, so your documents are never sent to a server. There is no account or watermark, and the code is MIT licensed.</p>
         <ul class="guides"><li><a href="/docs/guides/redact-a-pdf">Redact a PDF so the text is really gone</a></li><li><a href="/docs/guides/remove-photo-metadata">Remove GPS location from a photo</a></li><li><a href="/docs/guides/convert-heic">Convert iPhone HEIC photos</a></li><li><a href="/docs/guides/compress-a-pdf">Compress a PDF without damage</a></li><li><a href="/docs/verify-privacy">Verify nothing is uploaded</a></li><li><a href="/docs">All documentation</a></li></ul>
       </div>
       <dl class="proof">
