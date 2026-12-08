@@ -6,6 +6,11 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ### Changed
 
+- Lathe now opens as an application. A rail beside every tool lists all of them by group, a search field sits in the top bar, and the bar shows that work happens on this device, or that you are offline
+- The home page is a workbench: drop a file anywhere and the likely tools appear, with the most likely one first. Below it are the tools you opened recently, what this browser can do (WebGPU, HEVC encoding, processor cores and free space for models, each checked live), and a library of every tool you can filter by typing or with the / key
+- Every tool has an icon plate, steel for images and brass for PDF. The plate travels from the workbench to the tool's page as it opens, in browsers that support it
+- Tool pages give the bench the full height of the window, and the find-a-tool dialog shows recent tools first
+- The names of the last eight tools you opened are kept in local storage for Recent. No file name or content is kept with them
 - Moving between pages cross-fades while the header stays put, and a tool page you point at is prepared in the background so it opens at once, in browsers that support it
 - Results, notices and next-step suggestions slide into place, the progress bar shows a passing highlight while work runs, and the find-a-tool dialog fades in and out
 - The before and after divider sweeps in from the right the first time a preview appears, and a press on the image while it moves takes hold of it

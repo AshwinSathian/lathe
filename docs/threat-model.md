@@ -33,6 +33,7 @@ Lathe's central promise is that your file stays on your device. This page sets o
 | App and engines | Service worker cache | Until the browser evicts them |
 | AI models | Browser Cache API | Until the browser evicts them |
 | Tool choices such as sliders and menus. Nothing you type | `localStorage` | Until cleared |
+| The names of the last eight tools opened, for Recent. No file names | `localStorage` | Until cleared |
 | A file passed to the next tool, encrypted with AES-GCM. The key is in that tab's `sessionStorage` | IndexedDB | Until the next page opens it |
 
 A file is written to IndexedDB only when you pick the next tool. If that navigation is interrupted, the next Lathe page you open deletes it. Closing the tab normally discards the key, though a browser's session restore may bring it back. The encrypted data stays until another Lathe page opens.

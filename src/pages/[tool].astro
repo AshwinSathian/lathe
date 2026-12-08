@@ -26,11 +26,11 @@ const ld = [
   { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Lathe", item: `${site}/` }, { "@type": "ListItem", position: 2, name: t.name, item: `${site}/${t.id}` }] },
 ];
 ---
-<Base title={title} description={description} jsonld={ld} image={`/og/${t.id}.png`} imageAlt={`${t.name}: runs in your browser, your file is never uploaded`} modified={lastChanged("src/data/tools.ts")} markdown={`/${t.id}.md`}>
+<Base title={title} description={description} jsonld={ld} image={`/og/${t.id}.png`} imageAlt={`${t.name}: runs in your browser, your file is never uploaded`} modified={lastChanged("src/data/tools.ts")} markdown={`/${t.id}.md`} app tool={t}>
   <div class="wrap">
-    <div class="head"><a class="crumb" href={t.kind === "pdf" ? "/#pdf" : "/#images"}>{t.kind === "pdf" ? "PDF" : "Images"}, {t.group}</a><h1>{t.name}</h1><p>{t.blurb}</p></div>
-    <div class="bench" id="bench" data-tool={JSON.stringify(t)}>
-      <div class="stage" id="stage"><div class="empty"><strong>{t.noInput ? "Write on the right, or drop a file here" : `Drop your ${noun}${t.multi ? "s" : ""} here`}</strong><span>or click to choose. It stays on this device.</span><input type="file" accept={t.accepts} multiple={t.multi} aria-label={`Choose ${noun}`} /></div></div>
+    <div class="head"><span class={`tile-ico ${t.kind}`} style={`view-transition-name: t-${t.id}`}>{t.run === "convert-image" ? <b aria-hidden="true">{t.id.split("-to-")[1].toUpperCase()}</b> : <svg aria-hidden="true"><use href={`#g-${t.group.toLowerCase()}`} /></svg>}</span><div><a class="crumb" href={t.kind === "pdf" ? "/#pdf" : "/#images"}>{t.kind === "pdf" ? "PDF" : "Images"}, {t.group}</a><h1>{t.name}</h1></div><p>{t.blurb}</p></div>
+    <div class:list={["bench", { pdfbench: t.kind === "pdf" }]} id="bench" data-tool={JSON.stringify(t)}>
+      <div class="stage" id="stage"><div class="empty"><svg class="drop-ico" aria-hidden="true"><use href="#g-upload" /></svg><strong>{t.noInput ? "Write on the right, or drop a file here" : `Drop your ${noun}${t.multi ? "s" : ""} here`}</strong><span>or click to choose. It stays on this device.</span><input type="file" accept={t.accepts} multiple={t.multi} aria-label={`Choose ${noun}`} /></div></div>
       <aside class="panel" id="panel" aria-label="Settings"><noscript><p class="alert">Lathe runs in your browser, so it needs JavaScript.</p></noscript></aside>
     </div>
     <div class="notes">

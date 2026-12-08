@@ -1,4 +1,5 @@
 import { clearStash, stash } from "./client";
+import { hevcConfig } from "../engine/heif";
 
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s);
 type Entry = { id: string; name: string; kind: string; group: string; blurb: string; accepts: string };
@@ -11,11 +12,12 @@ const whenShown = (fn: () => void) => ((document as any).prerendering ? document
 if (!new URLSearchParams(location.search).has("with")) whenShown(() => clearStash().catch(() => { /* Storage may be unavailable, and then nothing was stored. */ }));
 
 // Earlier versions stored typed text with settings. Anything in the old format is deleted.
-try { for (const k of Object.keys(localStorage)) if (k.startsWith("lathe:") && !/^lathe:(model|settings):/.test(k)) localStorage.removeItem(k); } catch { /* Private windows can refuse storage. */ }
+try { for (const k of Object.keys(localStorage)) if (k.startsWith("lathe:") && !/^lathe:((model|settings):|recent$)/.test(k)) localStorage.removeItem(k); } catch { /* Private windows can refuse storage. */ }
 
 // Command palette
 const dlg = $<HTMLDialogElement>("dialog.palette"), input = dlg.querySelector("input"), ul = dlg.querySelector("ul");
 let hits: Entry[] = [], sel = 0;
+const glyph = (group: string) => { const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), use = document.createElementNS(NS, "use"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("class", "ico"); use.setAttribute("href", `#g-${group.toLowerCase()}`); svg.append(use); return svg; };
 const score = (t: Entry, q: string) => {
   const name = t.name.toLowerCase(), id = t.id.replace(/-/g, " "), hay = `${name} ${id} ${t.blurb.toLowerCase()} ${t.group.toLowerCase()}`, words = q.split(/\s+/).filter(Boolean);
   if (!words.every((w) => hay.includes(w))) return 0;
@@ -25,14 +27,14 @@ const draw = () => {
   ul.replaceChildren(...hits.map((t, i) => {
     const li = document.createElement("li"), a = document.createElement("a"), s = document.createElement("small");
     li.role = "none"; a.id = `palette-${i}`; a.role = "option"; a.setAttribute("aria-selected", String(i === sel));
-    a.href = `/${t.id}`; a.tabIndex = -1; a.textContent = t.name; s.textContent = t.kind === "pdf" ? `PDF, ${t.group}` : `Images, ${t.group}`; a.append(s); li.append(a); return li;
+    a.href = `/${t.id}`; a.tabIndex = -1; a.className = t.kind; a.append(glyph(t.group), Object.assign(document.createElement("span"), { textContent: t.name })); s.textContent = t.kind === "pdf" ? `PDF, ${t.group}` : `Images, ${t.group}`; a.append(s); li.append(a); return li;
   }));
   if (hits.length) input.setAttribute("aria-activedescendant", `palette-${sel}`); else input.removeAttribute("aria-activedescendant");
   ul.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });
 };
 const search = async () => {
   const q = input.value.trim().toLowerCase(), all = await list().catch(() => [] as Entry[]);
-  hits = q ? all.map((t) => [t, score(t, q)] as const).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 30).map((x) => x[0]) : all.slice(0, 12);
+  hits = q ? all.map((t) => [t, score(t, q)] as const).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 30).map((x) => x[0]) : [...recent().map((id) => all.find((t) => t.id === id)).filter(Boolean), ...all].filter((t, i, a) => a.indexOf(t) === i).slice(0, 12);
   sel = 0; draw();
 };
 const openPalette = () => { input.value = ""; dlg.showModal(); search(); };
@@ -60,20 +62,23 @@ if (spindle) {
       : [...(heic ? ["heic-to-jpg", "heic-to-png"] : []), "compress-image", "convert-image", "resize-image", ...(files.length > 1 ? ["images-to-pdf", "collage", "make-gif"] : ["crop-image", "remove-background", "adjust-image", "remove-metadata", "ocr-image"])];
     if (pdfs && pdfs !== files.length) { const pics = files.filter((f) => !isPdf(f)); files = pics; }
     const all = await list(), box = $("#route");
+    const size = files.reduce((a, f) => a + f.size, 0), kb = size < 1048576 ? `${Math.max(1, Math.round(size / 1024))} KB` : `${(size / 1048576).toFixed(1)} MB`;
+    box.querySelector(".route-file").textContent = `${files.length === 1 ? (files[0].name.split(".").pop() ?? "").slice(0, 4).toUpperCase() || "FILE" : `${files.length} files`} · ${kb}`;
     box.querySelector("h2").textContent = files.length === 1 ? `What should happen to ${files[0].name}?` : `What should happen to these ${files.length} files?`;
     box.querySelector(".chips").replaceChildren(...ids.map((id) => { const a = document.createElement("a"), t = all.find((x) => x.id === id); a.className = "chip"; a.href = `/${id}?with=files`; a.textContent = t.name; a.onclick = async (e) => {
       e.preventDefault();
       try { await stash(files); location.href = a.href; }
       catch { clearStash().catch(() => {}); box.querySelector(".stash-full")?.remove(); const m = document.createElement("p"); m.className = "alert stash-full"; m.role = "alert"; m.textContent = "Your browser storage is full. Open the tool first, then add your file there."; box.append(m); }
-    }; return a; }));
+    }; a.prepend(glyph(t.group)); return a; }));
     box.classList.add("on"); box.scrollIntoView({ block: "nearest", behavior: "smooth" });
     spin = 1;
   };
   const inp = $<HTMLInputElement>("#home-input");
   inp.addEventListener("change", () => route([...inp.files]));
-  addEventListener("dragover", (e) => { e.preventDefault(); spin = 1; });
-  addEventListener("dragleave", (e) => { if (!e.relatedTarget) spin = 0; });
-  addEventListener("drop", (e) => { e.preventDefault(); route([...e.dataTransfer.files]); });
+  const veil = (on: boolean) => document.body.classList.toggle("dragging", on);
+  addEventListener("dragover", (e) => { e.preventDefault(); spin = 1; veil(true); });
+  addEventListener("dragleave", (e) => { if (!e.relatedTarget) { spin = 0; veil(false); } });
+  addEventListener("drop", (e) => { e.preventDefault(); veil(false); route([...e.dataTransfer.files]); });
   addEventListener("paste", (e) => route([...e.clipboardData.files]));
   (window as any).launchQueue?.setConsumer?.(async (p: any) => route(await Promise.all(p.files.map((h: any) => h.getFile()))));
 
@@ -120,4 +125,76 @@ in vec2 p; out vec2 v; void main(){ v=p*.5+.5; gl_Position=vec4(p,0,1); }`;
     addEventListener("resize", () => (still ? frame(performance.now()) : wake()));
     frame(performance.now());
   });
+}
+
+// Recently opened tools. Only tool names are kept, never a file or anything typed.
+function recent(): string[] { try { const r = JSON.parse(localStorage.getItem("lathe:recent") ?? "[]"); return Array.isArray(r) ? r.filter((x) => typeof x === "string").slice(0, 8) : []; } catch { return []; } }
+const benchTool = $("#bench")?.dataset.tool;
+if (benchTool) try { const id = JSON.parse(benchTool).id as string; localStorage.setItem("lathe:recent", JSON.stringify([id, ...recent().filter((x) => x !== id)].slice(0, 8))); } catch { /* Recent tools just will not show. */ }
+const recentHosts = [$("#recent"), $(".rail-recent")].filter(Boolean);
+if (recentHosts.length && recent().length) list().then((all) => {
+  const here = benchTool ? JSON.parse(benchTool).id : "";
+  const items = recent().filter((id) => id !== here).map((id) => all.find((t) => t.id === id)).filter(Boolean).slice(0, 6);
+  if (!items.length) return;
+  for (const host of recentHosts) {
+    const rail = host.classList.contains("rail-recent");
+    host.querySelector("ul").replaceChildren(...items.map((t) => {
+      const li = document.createElement("li"), a = document.createElement("a"); a.href = `/${t.id}`;
+      if (rail) a.textContent = t.name;
+      else { a.className = `tile ${t.kind}`; const i = document.createElement("span"), x = document.createElement("span"), b = document.createElement("b"), m = document.createElement("small"); i.className = "tile-ico"; i.append(glyph(t.group)); x.className = "tile-t"; b.textContent = t.name; m.textContent = t.kind === "pdf" ? `PDF, ${t.group}` : `Images, ${t.group}`; x.append(b, m); a.append(i, x); }
+      li.append(a); return li;
+    }));
+    host.hidden = false;
+  }
+}).catch(() => { /* The list is optional. */ });
+
+// The rail is always in view on a wide screen. On a narrower one it slides over the page from the menu button.
+const railBtn = $<HTMLButtonElement>(".railbtn"), rail = $("#rail");
+if (railBtn && rail) {
+  const set = (on: boolean) => { document.body.classList.toggle("rail-open", on); railBtn.setAttribute("aria-expanded", String(on)); railBtn.setAttribute("aria-label", on ? "Hide tools" : "Show tools"); if (on) rail.querySelector<HTMLElement>("a")?.focus(); };
+  railBtn.onclick = () => set(!document.body.classList.contains("rail-open"));
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("rail-open")) { set(false); railBtn.focus(); } });
+  document.addEventListener("click", (e) => { if (document.body.classList.contains("rail-open") && !rail.contains(e.target as Node) && !railBtn.contains(e.target as Node)) set(false); });
+  rail.querySelector("[aria-current=page]")?.scrollIntoView({ block: "center" });
+}
+
+// The status in the bar says where the work happens, and notices when the network goes.
+const status = $("#status span");
+const net = () => { status.textContent = navigator.onLine ? "On this device" : "Offline, on this device"; $("#status").classList.toggle("off", !navigator.onLine); };
+addEventListener("online", net); addEventListener("offline", net); net();
+
+// Home: the library filter, the kind switch, and the "/" shortcut.
+const filter = $<HTMLInputElement>("#lib-filter");
+if (filter) {
+  let kind = "";
+  const apply = () => {
+    const words = filter.value.trim().toLowerCase().split(/\s+/).filter(Boolean); let shown = 0;
+    document.querySelectorAll<HTMLElement>(".library .kind").forEach((k) => {
+      const kindOk = !kind || k.dataset.kind === kind; let inKind = 0;
+      k.querySelectorAll<HTMLElement>(".group").forEach((g) => {
+        let n = 0; g.querySelectorAll<HTMLElement>(".tile").forEach((t) => { const ok = kindOk && words.every((w) => t.dataset.find.includes(w)); t.parentElement.hidden = !ok; n += +ok; });
+        g.hidden = !n; inKind += n;
+      });
+      k.hidden = !inKind; shown += inKind;
+    });
+    $(".lib-empty").hidden = shown > 0;
+  };
+  filter.addEventListener("input", apply);
+  filter.addEventListener("keydown", (e) => { if (e.key === "Enter") { const first = document.querySelector<HTMLAnchorElement>(".library li:not([hidden]) .tile"); if (first) location.href = first.href; } if (e.key === "Escape") { filter.value = ""; apply(); filter.blur(); } });
+  document.querySelectorAll<HTMLButtonElement>(".library .seg button").forEach((b) => (b.onclick = () => { kind = b.dataset.kind; document.querySelectorAll(".library .seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); apply(); }));
+  addEventListener("keydown", (e) => { if (e.key === "/" && !(e.target as Element).closest?.("input, textarea, select, [contenteditable]") && !dlg.open) { e.preventDefault(); filter.focus(); filter.scrollIntoView({ block: "center", behavior: "smooth" }); } });
+}
+
+// A light follows the pointer across tiles, panels and the bay. One listener sets the position on whatever is under it.
+addEventListener("pointermove", (e) => { const n = (e.target as Element)?.closest?.<HTMLElement>(".tile, .bay, .caps li"); if (!n) return; const b = n.getBoundingClientRect(); n.style.setProperty("--mx", `${e.clientX - b.left}px`); n.style.setProperty("--my", `${e.clientY - b.top}px`); }, { passive: true });
+
+// Home: what this browser can do, checked here rather than claimed.
+const caps = $(".caps");
+if (caps) {
+  const put = (k: string, text: string, ok: boolean) => { const li = caps.querySelector<HTMLElement>(`[data-cap=${k}]`); li.querySelector("span").textContent = text; li.dataset.ok = String(ok); };
+  const cores = navigator.hardwareConcurrency;
+  put("cores", cores ? `${cores} logical cores. Engines run in background workers, so the page stays responsive.` : "Engines run in background workers, so the page stays responsive.", true);
+  (async () => { try { return !!(await (navigator as any).gpu?.requestAdapter()); } catch { return false; } })().then((gpu) => put("gpu", gpu ? "WebGPU is available, so models run on your graphics chip." : "No WebGPU here, so models run on the processor. They work, more slowly.", gpu));
+  (typeof VideoEncoder === "undefined" ? Promise.resolve(false) : VideoEncoder.isConfigSupported(hevcConfig(1280, 720, 80)).then((r) => !!r.supported, () => false)).then((ok) => put("hevc", ok ? "This browser has an HEVC encoder, so Lathe can write HEIC." : "No HEVC encoder in this browser, so HEIC can be opened but not saved.", ok));
+  (navigator.storage?.estimate?.() ?? Promise.reject()).then((e) => { const free = (e.quota - e.usage) / 1073741824; put("disk", free >= 1 ? `About ${Math.floor(free)} GB free for models, which download once and stay cached.` : `About ${Math.round(free * 1024)} MB free for models. The largest needs about 141 MB.`, free > 0.3); }, () => put("disk", "Models download once, after you agree, and stay cached.", true));
 }

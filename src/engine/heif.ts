@@ -46,12 +46,17 @@ export function muxHeic(hvcC: Uint8Array, sample: Uint8Array, width: number, hei
   return out;
 }
 
+/** The encoder settings for one HEIC still. The home page asks the browser about the same settings. */
+export function hevcConfig(w: number, h: number, quality: number): VideoEncoderConfig {
+  const level = w * h > 8912896 ? "L183" : w * h > 2228224 ? "L153" : "L123";
+  const bitsPerPixel = 0.25 + (quality / 100) ** 2.4 * 3.2;
+  return { codec: `hvc1.1.6.${level}.B0`, width: w, height: h, bitrate: Math.round(w * h * bitsPerPixel), framerate: 1, latencyMode: "quality", hardwareAcceleration: "no-preference", ...({ hevc: { format: "hevc" } } as object) };
+}
+
 export async function encodeHeic(img: ImageData, quality: number) {
   if (typeof VideoEncoder === "undefined") throw new Say("This browser has no video encoder, so it cannot write HEIC. Safari can. You can still read HEIC here and export JPEG, WebP or AVIF.");
   const w = img.width + (img.width & 1), h = img.height + (img.height & 1);
-  const level = w * h > 8912896 ? "L183" : w * h > 2228224 ? "L153" : "L123";
-  const bitsPerPixel = 0.25 + (quality / 100) ** 2.4 * 3.2;
-  const config: VideoEncoderConfig = { codec: `hvc1.1.6.${level}.B0`, width: w, height: h, bitrate: Math.round(w * h * bitsPerPixel), framerate: 1, latencyMode: "quality", hardwareAcceleration: "no-preference", ...( { hevc: { format: "hevc" } } as object) };
+  const config = hevcConfig(w, h, quality);
   const ok = await VideoEncoder.isConfigSupported(config).catch(() => ({ supported: false }));
   if (!ok.supported) throw new Say(`This browser cannot encode HEVC at ${w}×${h}, so it cannot write this HEIC. Safari can. You can still read HEIC here and export JPEG, WebP or AVIF.`);
 
