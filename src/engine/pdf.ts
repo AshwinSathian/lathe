@@ -5,11 +5,11 @@ import { EXT, MIME, encode, jpegIcc, load as loadImage, sniff, stripJpeg } from 
 import qpdfWasm from "@neslinesli93/qpdf-wasm/dist/qpdf.wasm?url";
 
 const PDF_T = "application/pdf";
-const SIZES: Record<string, [number, number]> = { a3: [841.89, 1190.55], a4: [595.28, 841.89], a5: [419.53, 595.28], letter: [612, 792], legal: [612, 1008] };
+export const SIZES: Record<string, [number, number]> = { a3: [841.89, 1190.55], a4: [595.28, 841.89], a5: [419.53, 595.28], letter: [612, 792], legal: [612, 1008] };
 const color = (hex: string) => { const n = parseInt(hex.slice(1), 16); return rgb((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
 const out = (name: string, bytes: Uint8Array, note?: string): Out => ({ name, type: PDF_T, bytes, note });
 /** Writes only what the document still references, so text replaced in an earlier revision cannot ride along. */
-const saved = async (d: PDFDocument, o: { updateFieldAppearances?: boolean } = {}) => { await d.flush(); collectGarbage(d); return d.save({ useObjectStreams: true, ...o }); };
+export const saved = async (d: PDFDocument, o: { updateFieldAppearances?: boolean } = {}) => { await d.flush(); collectGarbage(d); return d.save({ useObjectStreams: true, ...o }); };
 
 /** Runs the qpdf command line in a fresh WebAssembly instance, one at a time because it borrows the global console. */
 let qpdfTurn: Promise<unknown> = Promise.resolve();
@@ -269,7 +269,7 @@ async function stamp(doc: PDFDocument, page: PDFPage, font: PDFFont, text: strin
 }
 const textWidth = (font: PDFFont, t: string, size: number) => (winAnsi(t, font) ? font.widthOfTextAtSize(t, size) : t.length * size * 0.6);
 
-function addOutline(doc: PDFDocument, items: { title: string; page: number }[]) {
+export function addOutline(doc: PDFDocument, items: { title: string; page: number }[]) {
   const ctx = doc.context, root = ctx.nextRef(), refs = items.map(() => ctx.nextRef()), pages = doc.getPages();
   items.forEach((it, i) => {
     const d: Record<string, any> = { Title: PDFHexString.fromText(it.title), Parent: root, Dest: ctx.obj([pages[it.page].ref, PDFName.of("Fit")]) };
@@ -437,7 +437,7 @@ function flattenAnnots(doc: PDFDocument) {
 }
 
 /** Web and mail links only, hex-encoded so a crafted URL cannot break out of the PDF string. */
-function safeUri(href: string) {
+export function safeUri(href: string) {
   try {
     const u = new URL(href);
     if (!["http:", "https:", "mailto:"].includes(u.protocol)) return null;
@@ -459,8 +459,8 @@ function collectGarbage(doc: PDFDocument) {
 }
 
 /** Characters a standard PDF font cannot encode, without repeats. */
-const unsupported = (font: PDFFont, text: string) => [...new Set([...text.normalize("NFC")])].filter((ch) => ch >= " " && !winAnsi(ch, font));
-const listChars = (chars: string[]) => `${chars.slice(0, 10).join(" ")}${chars.length > 10 ? ` and ${chars.length - 10} more` : ""}`;
+export const unsupported = (font: PDFFont, text: string) => [...new Set([...text.normalize("NFC")])].filter((ch) => ch >= " " && !winAnsi(ch, font));
+export const listChars = (chars: string[]) => `${chars.slice(0, 10).join(" ")}${chars.length > 10 ? ` and ${chars.length - 10} more` : ""}`;
 
 async function markdownPdf(md: string, p: any) {
   const { marked } = await import("marked");
@@ -611,7 +611,7 @@ async function drawVisible(d: PDFDocument, sheet: PDFPage, src: PDFPage, x: numb
   const at = r === 90 ? { x, y: y + ew } : r === 180 ? { x: x + ew, y: y + eh } : r === 270 ? { x: x + eh, y } : { x, y };
   sheet.drawPage(em, { ...at, xScale: k, yScale: k, rotate: degrees(-r) });
 }
-const DROPS_STRUCTURE = new Set(["merge-pdf", "split-pdf", "organize-pdf", "extract-pages", "delete-pages", "resize-pdf", "n-up-pdf", "booklet-pdf"]);
+const DROPS_STRUCTURE = new Set(["merge-pdf", "alternate-pdf", "split-pdf", "organize-pdf", "extract-pages", "delete-pages", "resize-pdf", "n-up-pdf", "booklet-pdf"]);
 /** Adds what every PDF-writing tool must disclose about its input, in one place. */
 function disclosed(tools: Record<string, Run>) {
   for (const [id, run] of Object.entries(tools)) tools[id] = async (files, p, ctx) => {
@@ -652,6 +652,15 @@ export const pdfTools: Record<string, Run> = disclosed({
     }
     if (p.bookmarks) addOutline(d, marks);
     return [out("merged.pdf", await saved(d), `${d.getPageCount()} pages from ${files.length} files`)];
+  },
+  "alternate-pdf": async (files, p, ctx) => {
+    const d = await PDFDocument.create(), sets: PDFPage[][] = [];
+    for (let i = 0; i < files.length; i++) { ctx.progress(i / files.length, `Reading ${files[i].name}`); const { doc } = await open(files[i]); sets.push(await copyOnly(d, doc, doc.getPageIndices())); }
+    // A scanner usually feeds the flipped stack last page first, so later files can be read backwards.
+    if (p.reverse) sets.slice(1).forEach((s) => s.reverse());
+    for (let i = 0; i < Math.max(...sets.map((s) => s.length)); i++) for (const s of sets) if (s[i]) d.addPage(s[i]);
+    const counts = sets.map((s) => s.length), uneven = new Set(counts).size > 1;
+    return [out("interleaved.pdf", await saved(d), `${d.getPageCount()} pages.${uneven ? ` The files have ${counts.join(", ")} pages, so the longer file's last pages come at the end.` : ""}`)];
   },
   "split-pdf": async ([f], p, ctx) => {
     const { doc } = await open(f), n = doc.getPageCount(), base = stem(f.name); let groups: number[][] = [];

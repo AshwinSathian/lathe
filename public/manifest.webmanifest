@@ -7,5 +7,5 @@
   "background_color": "#101b30",
   "theme_color": "#101b30",
   "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }, { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }],
-  "file_handlers": [{ "action": "/", "accept": { "application/pdf": [".pdf"], "image/*": [".jpg", ".jpeg", ".png", ".webp", ".avif", ".heic", ".heif", ".gif", ".tif", ".tiff", ".bmp", ".jxl", ".svg"] } }]
+  "file_handlers": [{ "action": "/", "accept": { "application/pdf": [".pdf"], "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"], "text/csv": [".csv"], "image/*": [".jpg", ".jpeg", ".png", ".webp", ".avif", ".heic", ".heif", ".gif", ".tif", ".tiff", ".bmp", ".jxl", ".svg"] } }]
 }

@@ -155,7 +155,7 @@ const listNames = (l: File[]) => l.slice(0, 4).map((f) => f.name).join(", ") + (
 async function addFiles(list: File[]) {
   if (busy) return setNotice(WAIT);
   const accepted = list.filter(okFile);
-  if (list.length && !accepted.length) return showError(tool.kind === "pdf" && !tool.accepts.includes("image") ? "This tool takes PDF files." : "That file type is not supported here.");
+  if (list.length && !accepted.length) return showError(tool.noun ? `This tool takes ${tool.noun}s (${tool.accepts.replace(/,/g, ", ")}).` : tool.kind === "pdf" && !tool.accepts.includes("image") ? "This tool takes PDF files." : "That file type is not supported here.");
   clearMsg();
   const used = tool.multi ? accepted : accepted.slice(0, 1), ignored = list.filter((f) => !used.includes(f));
   setNotice(ignored.length ? `Not added: ${listNames(ignored)}. ${tool.multi ? "This tool cannot use them." : "This tool works on one file at a time."}` : "");
@@ -256,6 +256,8 @@ async function showCurrent() {
   }
   if (tool.editor === "sign") { try { await signSetup(f); } catch (e) { editorFailed(e); } return; }
   if (tool.kind === "pdf" && isPdfFile(f)) { await showPdf(f); return; }
+  // Documents and text are not decoded until the run, so the bench just names the file.
+  if (!tool.accepts.includes("image")) { view.className = "view"; view.replaceChildren(el("p", { style: "text-align:center;max-width:36ch", textContent: `${f.name}, ${fmtSize(f.size)}. Ready to convert.` })); go.disabled = !ready(); return; }
   await showImage(f);
 }
 const isPdfFile = (f: In) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);

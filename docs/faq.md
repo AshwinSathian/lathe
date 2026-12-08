@@ -4,7 +4,7 @@
 
 ### Does Lathe upload my files?
 
-No. Every tool runs in your browser with WebAssembly, WebGL and Web Workers, and the site has no upload endpoint. A local test runs 80 of the 82 tool pages with real models under network capture and fails on any request that carries data. CI runs 75 of them without models. You can [check it yourself](verify-privacy.md) in two minutes.
+No. Every tool runs in your browser with WebAssembly, WebGL and Web Workers, and the site has no upload endpoint. A local test runs 84 of the 86 tool pages with real models under network capture and fails on any request that carries data. CI runs 79 of them without models. You can [check it yourself](verify-privacy.md) in two minutes.
 
 ### Is it safe for a passport, contract or medical record?
 

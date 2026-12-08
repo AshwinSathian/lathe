@@ -100,6 +100,7 @@ Generated from [`src/data/tools.ts`](../src/data/tools.ts) by `npm run docs`.
 | [Resize PDF pages](https://lathe.ashwinsathian.com/resize-pdf) | Fit every page to A4, Letter or a custom size. | pdf-lib |
 | [Crop PDF](https://lathe.ashwinsathian.com/crop-pdf) | Trim margins from every page, by hand or automatically. | PDF.js, pdf-lib |
 | [N-up PDF](https://lathe.ashwinsathian.com/n-up-pdf) | Print 2, 4, 6 or 9 pages on each sheet to save paper. | pdf-lib |
+| [Interleave PDF pages](https://lathe.ashwinsathian.com/alternate-pdf) | Combine front and back scans into one PDF, in page order. | pdf-lib |
 | [PDF booklet maker](https://lathe.ashwinsathian.com/booklet-pdf) | Impose pages so a double-sided print folds into a booklet. | pdf-lib |
 
 ### Optimise
@@ -140,6 +141,9 @@ Generated from [`src/data/tools.ts`](../src/data/tools.ts) by `npm run docs`.
 | [Extract images from PDF](https://lathe.ashwinsathian.com/extract-images) | Save every photo and graphic embedded in a PDF. | PDF.js |
 | [OCR PDF](https://lathe.ashwinsathian.com/ocr-pdf) | Make a scanned PDF searchable and selectable. | Tesseract, PDF.js, pdf-lib |
 | [Markdown to PDF](https://lathe.ashwinsathian.com/markdown-to-pdf) | Write or paste Markdown and get a well-set PDF. | marked, pdf-lib |
+| [Word to PDF](https://lathe.ashwinsathian.com/word-to-pdf) | Turn DOCX files into PDFs with real, selectable text, without Word or an upload. | OOXML reader, pdf-lib |
+| [Word to Markdown](https://lathe.ashwinsathian.com/word-to-markdown) | Turn DOCX files into clean Markdown with headings, lists, tables, links and footnotes. | OOXML reader |
+| [Excel to PDF](https://lathe.ashwinsathian.com/excel-to-pdf) | Print XLSX and CSV sheets to a tidy PDF that fits the page. | OOXML reader, pdf-lib |
 
 ### Inspect
 

@@ -52,7 +52,8 @@ if (spindle) {
   const route = async (files: File[]) => {
     if (!files.length) return;
     const isPdf = (f: File) => f.type === "application/pdf" || /\.pdf$/i.test(f.name), pdfs = files.filter(isPdf).length, heic = files.some((f) => /\.hei[cf]$/i.test(f.name) || /hei[cf]/.test(f.type)), svg = files.every((f) => /\.svg$/i.test(f.name));
-    const ids = pdfs === files.length ? (pdfs > 1 ? ["merge-pdf", "compress-pdf", "protect-pdf", "organize-pdf", "pdf-metadata", "watermark-pdf"] : ["compress-pdf", "organize-pdf", "split-pdf", "protect-pdf", "pdf-to-images", "pdf-to-text", "sign-pdf", "redact-pdf"])
+    const every = (re: RegExp) => files.every((f) => re.test(f.name));
+    const ids = every(/\.docx$/i) ? ["word-to-pdf", "word-to-markdown"] : every(/\.(xlsx|csv|tsv)$/i) ? ["excel-to-pdf"] : pdfs === files.length ? (pdfs > 1 ? ["merge-pdf", "compress-pdf", "protect-pdf", "organize-pdf", "pdf-metadata", "watermark-pdf"] : ["compress-pdf", "organize-pdf", "split-pdf", "protect-pdf", "pdf-to-images", "pdf-to-text", "sign-pdf", "redact-pdf"])
       : pdfs ? ["images-to-pdf"] : svg ? ["optimize-svg", "svg-to-png", "convert-image"]
       : [...(heic ? ["heic-to-jpg", "heic-to-png"] : []), "compress-image", "convert-image", "resize-image", ...(files.length > 1 ? ["images-to-pdf", "collage", "make-gif"] : ["crop-image", "remove-background", "adjust-image", "remove-metadata", "ocr-image"])];
     if (pdfs && pdfs !== files.length) { const pics = files.filter((f) => !isPdf(f)); files = pics; }

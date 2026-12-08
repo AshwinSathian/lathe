@@ -30,7 +30,8 @@ Measured on 2026-11-22 with Lathe's release candidate in headless Chromium on a 
 - **AI upscaling input:** at most 4 megapixels.
 - **WebP export:** a 100 MP image failed to encode on the test machine. Resize it first, or export PNG.
 - **HEIC export:** needs a browser with an HEVC encoder. It is tested in Safari's engine on macOS.
-- **Text in generated PDFs:** Markdown to PDF and Fill PDF use standard PDF fonts, which cover Western European characters. They refuse other scripts and name the characters instead of printing `?`.
+- **Text in generated PDFs:** Markdown to PDF, Word to PDF, Excel to PDF and Fill PDF use standard PDF fonts, which cover Western European characters. They refuse other scripts and name the characters instead of printing `?`.
+- **Word and Excel files:** at most 400 MB once unpacked.
 
 ## What a conversion can lose
 
@@ -52,3 +53,21 @@ Measured on 2026-11-22 with Lathe's release candidate in headless Chromium on a 
 | Resize, N-up, booklet on a file with layers | Pages are rebuilt as images, so hidden layers stay hidden |
 | Fill and Flatten | XFA forms are refused, because changing them would delete the form |
 | Crop | The cut area is hidden and stays in the file. Use [Redact PDF](guides/redact-a-pdf.md) to remove it |
+
+## What a Word or Excel conversion can lose
+
+Each result lists what its own file lost.
+
+| Input | What happens |
+|---|---|
+| Any Word document | Text is set in Helvetica, Times or Courier, whichever is closest to each font, so lines and pages can break in different places |
+| Tracked changes | Shown accepted: insertions are kept and deletions are left out |
+| Hidden text | Left out, as Word leaves it out when printing |
+| Floating pictures and text boxes | Placed in line with the text, at the paragraph they are anchored to |
+| Charts, SmartArt, drawn shapes, EMF and WMF pictures | Not drawn. Pictures in formats Lathe cannot read become empty boxes of the same size |
+| Footnotes and endnotes | Printed together after the last paragraph |
+| Multi-column sections | Set in one column |
+| Comments | Left out |
+| Excel charts, pictures and conditional formatting | Not included |
+| Excel formulas | The saved result is printed. A formula saved without a result prints as an empty cell |
+| Hidden Excel sheets, rows and columns | Left out, as Excel leaves them out when printing |

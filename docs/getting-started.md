@@ -1,6 +1,6 @@
 # Getting started
 
-Lathe is a set of 82 image and PDF tool pages that run in your browser. You open a tool, add a file, choose settings and download the result. Your file stays on your device, and there is no account, watermark or usage limit.
+Lathe is a set of 86 image, PDF and document tool pages that run in your browser. You open a tool, add a file, choose settings and download the result. Your file stays on your device, and there is no account, watermark or usage limit.
 
 ## Use a tool
 

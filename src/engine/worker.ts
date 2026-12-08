@@ -12,7 +12,9 @@ async function engine(id: string): Promise<Run> {
   const { imageTools } = await import("./image");
   if (imageTools[id]) return imageTools[id];
   const { pdfTools } = await import("./pdf");
-  return pdfTools[id];
+  if (pdfTools[id]) return pdfTools[id];
+  const { officeTools } = await import("./office");
+  return officeTools[id];
 }
 
 self.onmessage = async ({ data: m }) => {

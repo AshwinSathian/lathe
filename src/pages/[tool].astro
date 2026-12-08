@@ -6,7 +6,7 @@ import { lastChanged } from "../data/site";
 export const getStaticPaths = () => tools.map((t) => ({ params: { tool: t.id }, props: { t } }));
 const { t } = Astro.props as { t: Tool };
 const site = Astro.site.href.replace(/\/$/, "");
-const noun = t.kind === "pdf" && !t.accepts.includes("image") ? "PDF" : t.kind === "pdf" ? "file" : "image";
+const noun = t.noun ?? (t.kind === "pdf" && !t.accepts.includes("image") ? "PDF" : t.kind === "pdf" ? "file" : "image");
 const title = `${t.name} free, no upload | Lathe`;
 const fullDescription = `${t.blurb} Runs in your browser, so your ${noun}s stay private.`;
 const description = fullDescription.length <= 160 ? fullDescription : t.blurb.length <= 160 ? t.blurb : `${t.blurb.slice(0, 157).replace(/\s+\S*$/, "")}...`;

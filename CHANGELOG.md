@@ -2,6 +2,20 @@
 
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-08
+
+### Added
+
+- Word to PDF: reads a DOCX's styles, lists, tables, pictures, links, headers, footers with page numbers, footnotes and sections, and sets them as selectable PDF text with a bookmark per heading
+- Word to Markdown: headings, emphasis, nested lists, tables, links and footnotes, with pictures in a media folder
+- Excel to PDF: XLSX, CSV and TSV, with number and date formats, bold and fill colours, a repeated header row, landscape and shrink-to-fit for wide sheets, and column bands for sheets wider still
+- Interleave PDF pages: combines front and back scans in page order, and can read the backs in reverse
+- The home page sends a dropped Word or Excel file to the matching tools, and the installed app opens them
+
+### Fixed
+
+- A Markdown or text file dropped on Markdown to PDF shows its name, where it used to say it could not be read as an image
+
 ## [1.0.0] - 2026-11-23
 
 ### Added
@@ -184,6 +198,7 @@ First public release, with 60 tools and 22 preset format conversions.
 - Markdown links accept only web and mail addresses
 - Files are stored for a tool handoff only when you choose the next tool
 
+[1.1.0]: https://github.com/AshwinSathian/lathe/releases/tag/v1.1.0
 [1.0.0]: https://github.com/AshwinSathian/lathe/releases/tag/v1.0.0
 [0.1.9]: https://github.com/AshwinSathian/lathe/releases/tag/v0.1.9
 [0.1.8]: https://github.com/AshwinSathian/lathe/releases/tag/v0.1.8
