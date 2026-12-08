@@ -122,7 +122,7 @@ input[type=range]:active::-webkit-slider-thumb { transform: scale(1.18); }
 .check input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.4); transition: transform .18s var(--ease); }
 .check input:checked { background: var(--act); } .check input:checked::after { transform: translateX(16px); }
 .colorrow { display: flex; gap: 8px; align-items: center; } .colorrow input[type=color] { width: 40px; height: 40px; padding: 2px; border: 1px solid var(--line); border-radius: 6px; background: var(--page); cursor: pointer; flex: none; } .colorrow input[type=text] { flex: 1; }
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--act); color: var(--on-act); font-weight: 650; cursor: pointer; text-decoration: none; transition: transform .1s, filter .15s, background-color .2s, opacity .2s; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--act); color: var(--on-act); font-weight: 650; cursor: pointer; text-decoration: none; transition: transform .1s, filter .15s, background-color .2s; }
 .btn:hover { filter: brightness(1.1); } .btn:active { transform: scale(.98); } .btn[disabled] { opacity: .45; cursor: not-allowed; }
 .btn.alt { background: var(--sunk); color: var(--ink); } .btn.small { min-height: 36px; padding: 0 12px; font-size: var(--step--1); }
 .progress { display: none; gap: 5px; } .progress.on { display: grid; } .progress .btn { justify-self: start; }
@@ -187,11 +187,11 @@ dialog.palette::backdrop { background: rgba(8,14,28,.5); backdrop-filter: blur(3
 @keyframes vt-in { from { opacity: 0; translate: 0 10px; } }
 /* Anything that arrives in the bench or the panel settles into place instead of appearing.
    Text is revealed with a clip, never faded, so its contrast is exact in every frame. */
-.frame, .pages, .docpages, .swatches, .textout { transition: opacity .28s var(--ease); }
-.res, .results h2, .results .chip, .results > .btn, .stale, .notice, .alert, .ok, .route.on, .route .chip, .consent { clip-path: inset(-8px); transition: clip-path .34s var(--ease), translate .34s var(--ease); }
+.frame, .pages, .docpages { transition: opacity .28s var(--ease); }
+.swatches, .textout, .res, .results h2, .results .chip, .results > .btn, .stale, .notice, .alert, .ok, .route.on, .route .chip, .consent { clip-path: inset(-8px); transition: clip-path .34s var(--ease), translate .34s var(--ease); }
 @starting-style {
-  .frame, .pages, .docpages, .swatches, .textout { opacity: 0; }
-  .res, .results h2, .results .chip, .results > .btn, .stale, .notice, .alert, .ok, .route.on, .route .chip, .consent { clip-path: inset(-8px -8px 100% -8px); translate: 0 4px; }
+  .frame, .pages, .docpages { opacity: 0; }
+  .swatches, .textout, .res, .results h2, .results .chip, .results > .btn, .stale, .notice, .alert, .ok, .route.on, .route .chip, .consent { clip-path: inset(-8px -8px 100% -8px); translate: 0 4px; }
 }
 .res, .results .chip, .route .chip { transition-delay: calc(sibling-index() * 35ms); }
 /* While work runs, a highlight passes along the bar as it does along the spindle. */
@@ -204,9 +204,10 @@ dialog.palette::backdrop { background: rgba(8,14,28,.5); backdrop-filter: blur(3
 .empty strong, .empty span { transition: translate .3s var(--ease); } .empty:hover strong { translate: 0 -2px; }
 .stage::after { transition: opacity .18s, scale .25s var(--ease); }
 .stage.over::after { @starting-style { opacity: 0; scale: .98; } }
-dialog.palette { transition: opacity .16s, translate .22s var(--ease), display .22s allow-discrete, overlay .22s allow-discrete; }
-dialog.palette:not([open]) { opacity: 0; translate: 0 -8px; }
-@starting-style { dialog.palette[open] { opacity: 0; translate: 0 -8px; } }
+/* The dialog moves and scales in, but never fades, so its text keeps full contrast throughout. */
+dialog.palette { transition: translate .22s var(--ease), scale .22s var(--ease), display .22s allow-discrete, overlay .22s allow-discrete; }
+dialog.palette:not([open]) { translate: 0 -8px; scale: .98; }
+@starting-style { dialog.palette[open] { translate: 0 -8px; scale: .98; } }
 dialog.palette::backdrop { transition: opacity .2s, display .2s allow-discrete, overlay .2s allow-discrete; }
 dialog.palette:not([open])::backdrop { opacity: 0; }
 @starting-style { dialog.palette[open]::backdrop { opacity: 0; } }
