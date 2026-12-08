@@ -12,6 +12,7 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - Pages in the PDF organiser glide to their new place when moved, deleted or restored, and turn when rotated
 - The drop area outlines itself when the pointer is over it
 - All of this is skipped when the system asks for reduced motion
+- Text never fades in, so it keeps full contrast while it moves into place
 
 ### Fixed
 
