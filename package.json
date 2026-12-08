@@ -43,6 +43,7 @@
     "docs": "node scripts/gen-docs.mjs",
     "check:docs": "node scripts/gen-docs.mjs --check",
     "media": "node scripts/media.mjs",
+    "indexnow": "node scripts/indexnow.mjs",
     "check:ts": "node node_modules/typescript-native/bin/tsc --noEmit"
   },
   "dependencies": {

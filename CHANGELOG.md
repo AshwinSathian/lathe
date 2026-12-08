@@ -4,8 +4,26 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+### Added
+
+- Every page has its own link preview card, drawn at build time in the app's style: the home page, all 86 tools, the docs index, each doc and the privacy page. Previews in Slack and similar apps also show two labelled facts, such as whether files are uploaded
+- Search Lathe from the browser's address bar. A query opens the tool finder on the workbench, and search engines can use the same address
+- The installed app offers shortcuts to five common tools, shows screenshots in its install dialog, and reuses an open window when a file is opened with it
+- Structured data now describes Lathe as one application that every tool belongs to, adds the list of tools to the home page and covers the privacy page
+- robots.txt states that search indexing and use in AI answers are welcome, and points to llms.txt
+- `npm run indexnow` tells Bing and the other IndexNow engines when pages change
+
+### Fixed
+
+- The 404 page declared itself the canonical home page address. It now asks not to be indexed
+
 ### Changed
 
+- Lathe now opens as an application. A rail beside every tool lists all of them by group, a search field sits in the top bar, and the bar shows that work happens on this device, or that you are offline
+- The home page is a workbench: drop a file anywhere and the likely tools appear, with the most likely one first. Below it are the tools you opened recently, what this browser can do (WebGPU, HEVC encoding, processor cores and free space for models, each checked live), and a library of every tool you can filter by typing or with the / key
+- Every tool has an icon plate, steel for images and brass for PDF. The plate travels from the workbench to the tool's page as it opens, in browsers that support it
+- Tool pages give the bench the full height of the window, and the find-a-tool dialog shows recent tools first
+- The names of the last eight tools you opened are kept in local storage for Recent. No file name or content is kept with them
 - Moving between pages cross-fades while the header stays put, and a tool page you point at is prepared in the background so it opens at once, in browsers that support it
 - Results, notices and next-step suggestions slide into place, the progress bar shows a passing highlight while work runs, and the find-a-tool dialog fades in and out
 - The before and after divider sweeps in from the right the first time a preview appears, and a press on the image while it moves takes hold of it

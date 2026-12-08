@@ -24,7 +24,8 @@ Run `LATHE_GPU=1 npx playwright test tests/webgpu.spec.ts --project=chromium` wh
 3. Wait for CI to pass.
 4. Run `npx wrangler deploy`.
 5. Run `LATHE_URL=https://lathe.ashwinsathian.com npx playwright test`.
-6. Run `git tag -a vX.Y.Z -m "..." && git push origin vX.Y.Z`. The Release workflow publishes the site archive, SBOM and signed provenance.
+6. Run `npm run indexnow` to tell Bing and the other IndexNow engines that pages changed.
+7. Run `git tag -a vX.Y.Z -m "..." && git push origin vX.Y.Z`. The Release workflow publishes the site archive, SBOM and signed provenance.
 
 ## Roll back
 

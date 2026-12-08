@@ -2,11 +2,17 @@
 import "../styles/global.css";
 import font from "../fonts/bricolage-grotesque.woff2?url";
 import { siteGraph, version } from "../data/site";
-interface Props { title: string; description: string; jsonld?: object[]; image?: string; imageAlt?: string; modified?: string; markdown?: string; type?: "website" | "article"; }
-const { title, description, jsonld = [], image = "/og.png", imageAlt = "Lathe: image and PDF tools that run in your browser", modified, markdown, type = "website" } = Astro.props;
+import { shelf, tools, type Tool } from "../data/tools";
+import { GLYPHS } from "../data/glyphs";
+interface Props { title: string; description: string; jsonld?: object[]; image?: string; imageAlt?: string; modified?: string; markdown?: string; type?: "website" | "article"; app?: boolean; tool?: Tool; labels?: [string, string][]; noindex?: boolean; }
+const { title, description, jsonld = [], image = "/og.png", imageAlt = "Lathe: image and PDF tools that run in your browser", modified, markdown, type = "website", app = false, tool, labels = [["Price", "Free, with no account"], ["Files uploaded", "None. It runs in your browser"]], noindex = false } = Astro.props;
 const url = new URL(Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "/"), Astro.site).href;
 const og = new URL(image, Astro.site).href;
 const graph = [siteGraph, ...jsonld];
+const home = Astro.url.pathname === "/" || Astro.url.pathname === "/index.html";
+// A conversion page belongs in the rail under the general tool it presets.
+const here = tool && (tool.run ? tools.find((t) => t.id === tool.run) ?? tool : tool);
+const count = tools.filter((t) => !t.run).length;
 ---
 <!doctype html>
 <html lang="en">
@@ -15,31 +21,49 @@ const graph = [siteGraph, ...jsonld];
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>{title}</title>
   <meta name="description" content={description} />
-  <link rel="canonical" href={url} />
+  {noindex ? <meta name="robots" content="noindex, follow" /> : <><link rel="canonical" href={url} /><meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" /></>}
+  <meta name="application-name" content="Lathe" /><meta name="apple-mobile-web-app-title" content="Lathe" /><meta name="format-detection" content="telephone=no" />
+  <link rel="search" type="application/opensearchdescription+xml" href="/opensearch.xml" title="Lathe tools" />
   <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/icon-180.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM summary" />
   {markdown && <link rel="alternate" type="text/markdown" href={markdown} />}
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#e8ecf1" />
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101b30" />
-  <meta name="author" content="Ashwin Sathian" /><meta property="og:locale" content="en" /><meta property="og:type" content={type} /><meta property="og:site_name" content="Lathe" /><meta property="og:title" content={title} /><meta property="og:description" content={description} /><meta property="og:url" content={url} /><meta property="og:image" content={og} /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta property="og:image:alt" content={imageAlt} />{modified && <meta property="article:modified_time" content={modified} />}
-  <meta name="twitter:card" content="summary_large_image" /><meta name="twitter:image" content={og} /><meta name="twitter:title" content={title} /><meta name="twitter:description" content={description} /><meta name="twitter:image:alt" content={imageAlt} />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef1f5" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b111d" />
+  <meta name="author" content="Ashwin Sathian" /><meta property="og:locale" content="en" /><meta property="og:type" content={type} /><meta property="og:site_name" content="Lathe" /><meta property="og:title" content={title} /><meta property="og:description" content={description} /><meta property="og:url" content={url} /><meta property="og:image" content={og} /><meta property="og:image:secure_url" content={og} /><meta property="og:image:type" content="image/png" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta property="og:image:alt" content={imageAlt} />{modified && <meta property="article:modified_time" content={modified} />}
+  <meta name="twitter:card" content="summary_large_image" /><meta name="twitter:image" content={og} /><meta name="twitter:title" content={title} /><meta name="twitter:description" content={description} /><meta name="twitter:image:alt" content={imageAlt} />{labels.slice(0, 2).map(([k, v], i) => <><meta name={`twitter:label${i + 1}`} content={k} /><meta name={`twitter:data${i + 1}`} content={v} /></>)}
   {graph.map((x) => <script is:inline type="application/ld+json" set:html={JSON.stringify(x).replace(/</g, "\\u003c")} />)}
 </head>
-<body>
+<body class:list={{ app }}>
+  <svg class="sprite" aria-hidden="true"><defs>{Object.entries(GLYPHS).map(([k, v]) => <symbol id={`g-${k}`} viewBox="0 0 24 24" set:html={v} />)}</defs></svg>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="wrap bar">
+  <header class="bar">
+    {app && <button class="railbtn" type="button" aria-controls="rail" aria-expanded="false" aria-label="Show tools"><svg class="ico"><use href="#g-menu" /></svg></button>}
     <a class="brand" href="/" aria-label="Lathe home"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="bm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d6f8f"/><stop offset=".32" stop-color="#f4f7fb"/><stop offset=".6" stop-color="#8496b4"/><stop offset="1" stop-color="#1c2f52"/></linearGradient></defs><rect width="32" height="32" rx="7" fill="#12203a"/><path d="M4 11h6l2-3h8l2 3h6v10h-6l-2 3h-8l-2-3H4z" fill="url(#bm)"/><path d="M12 8v16M20 8v16" stroke="#c99a45" stroke-width="1.5"/></svg>Lathe</a>
+    <button class="find" type="button" data-palette><svg class="ico"><use href="#g-search" /></svg><span>Find a tool</span><kbd>⌘K</kbd></button>
     <nav aria-label="Main">
-      <a href="/#images">Images</a><a href="/#pdf">PDF</a><a href="/docs">Docs</a><a href="/privacy">Privacy</a>
-      <button class="find" type="button" data-palette><span>Find a tool</span><kbd>⌘K</kbd></button>
+      {!app && <><a href="/#images">Images</a><a href="/#pdf">PDF</a></>}<a href="/docs">Docs</a><a href="/privacy">Privacy</a>
+      <span class="status" id="status" role="status" title="Every tool runs in this tab. Files are never uploaded."><i></i><span>On this device</span></span>
     </nav>
   </header>
-  <main id="main"><slot /></main>
-  <footer class="foot"><div class="wrap"><span>Lathe {version} works on your device. Your files are never uploaded.</span><nav aria-label="Footer"><a href="/docs">Docs</a><a href="/docs/getting-started">Get started</a><a href="/docs/faq">FAQ</a><a href="/docs/verify-privacy">Verify privacy</a><a href="/docs/limits">Limits</a><a href="/docs/compare">Compare</a><a href="/privacy">Privacy</a><a href="https://github.com/AshwinSathian/lathe" rel="noopener">Source code</a></nav></div></footer>
-  <dialog class="palette" aria-label="Find a tool"><input type="search" placeholder="Find a tool, like heic to jpg" aria-label="Find a tool" role="combobox" aria-expanded="true" aria-controls="palette-list" autocomplete="off" /><ul id="palette-list" role="listbox"></ul></dialog>
+  <div class="shell">
+    {app && <nav class="rail" id="rail" aria-label="Tools">
+      <a class="rail-home" href="/" aria-current={home ? "page" : undefined}><svg class="ico"><use href="#g-home" /></svg>Workbench</a>
+      <section class="rail-recent" hidden aria-labelledby="rail-recent"><h2 id="rail-recent"><svg class="ico"><use href="#g-recent" /></svg>Recent</h2><ul></ul></section>
+      {(["image", "pdf"] as const).map((kind) => <section class={`rail-kind ${kind}`} aria-labelledby={`rail-${kind}`}>
+        <h2 id={`rail-${kind}`}>{kind === "pdf" ? "PDF" : "Images"}</h2>
+        {shelf(kind).map(({ g, items }) => <details open={here?.kind === kind && here?.group === g}><summary><svg class="ico"><use href={`#g-${g.toLowerCase()}`} /></svg>{g}<small>{items.length}</small></summary><ul>{items.map((t) => <li><a href={`/${t.id}`} aria-current={tool?.id === t.id ? "page" : undefined}>{t.name}</a></li>)}</ul></details>)}
+      </section>)}
+      <div class="rail-foot"><a href="/docs"><svg class="ico"><use href="#g-docs" /></svg>Documentation</a><a href="/docs/verify-privacy"><svg class="ico"><use href="#g-shield" /></svg>Verify privacy</a><a href="https://github.com/AshwinSathian/lathe" rel="noopener"><svg class="ico"><use href="#g-code" /></svg>Source code</a><small>Lathe {version} · {count} tools</small></div>
+    </nav>}
+    <div class="col">
+      <main id="main"><slot /></main>
+      <footer class="foot"><div class="wrap"><span>Lathe {version} works on your device. Your files are never uploaded.</span><nav aria-label="Footer"><a href="/docs">Docs</a><a href="/docs/getting-started">Get started</a><a href="/docs/faq">FAQ</a><a href="/docs/verify-privacy">Verify privacy</a><a href="/docs/limits">Limits</a><a href="/docs/compare">Compare</a><a href="/privacy">Privacy</a><a href="https://github.com/AshwinSathian/lathe" rel="noopener">Source code</a></nav></div></footer>
+    </div>
+  </div>
+  <dialog class="palette" aria-label="Find a tool"><div class="pal-in"><svg class="ico"><use href="#g-search" /></svg><input type="search" placeholder="Find a tool, like heic to jpg" aria-label="Find a tool" role="combobox" aria-expanded="true" aria-controls="palette-list" autocomplete="off" /><kbd>Esc</kbd></div><ul id="palette-list" role="listbox"></ul><p class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to open</span></p></dialog>
   <script>import "../app/shell";</script>
 </body>
 </html>

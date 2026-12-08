@@ -1,4 +1,5 @@
 // Search engines and AI answers should find a useful, distinct page for each conversion.
+import { readFileSync } from "node:fs";
 import { test, expect } from "./fixture";
 import { tools } from "../src/data/tools";
 import { docLabels, docPages } from "../src/data/docs";
@@ -107,4 +108,52 @@ test("the sitemap lists every page with a last-modified date", async ({ request 
 
 test("every doc has a sidebar label", () => {
   for (const d of docPages) expect(docLabels[d.slug], d.slug).toBeTruthy();
+});
+
+test("every page has its own link preview card, labels and indexing rules", async ({ request }) => {
+  const cards = new Set<string>();
+  for (const { path, html } of await all(request)) {
+    const card = attr(html, /<meta property="og:image" content="([^"]+)"/);
+    expect(card === `${site}/og.png` || card.startsWith(`${site}/og/`), `${path}: ${card}`).toBe(true);
+    expect(html, path).toContain(`<meta name="twitter:image" content="${card}"`);
+    expect(html, path).toContain('<meta name="twitter:card" content="summary_large_image"');
+    expect(html, path).toMatch(/<meta name="twitter:label1" content="[^"]+"><meta name="twitter:data1" content="[^"]+">/);
+    expect(html, path).toContain("max-image-preview:large");
+    expect(html, path).toContain('rel="search" type="application/opensearchdescription+xml"');
+    cards.add(card);
+  }
+  // Every page has a card of its own.
+  expect(cards.size).toBe(pageList.length);
+  for (const card of cards) {
+    const r = await request.get(card.slice(site.length)); expect(r.status(), card).toBe(200); expect(r.headers()["content-type"], card).toContain("image/png");
+    const b = await r.body(); expect([b.readUInt32BE(16), b.readUInt32BE(20)], card).toEqual([1200, 630]);
+  }
+});
+test("a missing page is not indexed and claims no canonical address", async ({ request }) => {
+  const r = await request.get("/no-such-page"); expect(r.status()).toBe(404);
+  const html = await r.text();
+  expect(html).toContain('<meta name="robots" content="noindex, follow"');
+  expect(html).not.toContain('rel="canonical"');
+});
+test("browsers can search Lathe from the address bar, and the query opens the finder", async ({ request, page }) => {
+  const r = await request.get("/opensearch.xml"); expect(r.headers()["content-type"]).toContain("opensearchdescription+xml");
+  expect(await r.text()).toContain(`template="${site}/?q={searchTerms}"`);
+  await page.goto("/?q=heic%20jpg");
+  await expect(page.locator("dialog input")).toHaveValue("heic jpg");
+  await expect(page.locator("dialog a").first()).toContainText("HEIC to JPG");
+  await expect(page).toHaveURL(/\/$/);
+});
+test("the app manifest offers shortcuts and install screenshots that all load", async ({ request }) => {
+  const m = await (await request.get("/manifest.webmanifest")).json();
+  expect(m.id).toBe("/");
+  for (const s of m.shortcuts) expect((await request.get(s.url)).status(), s.url).toBe(200);
+  for (const s of m.screenshots) { const r = await request.get(s.src); expect(r.status(), s.src).toBe(200); expect(r.headers()["content-type"], s.src).toContain("image/webp"); }
+  expect(m.screenshots.map((s: { form_factor: string }) => s.form_factor).sort()).toEqual(["narrow", "wide", "wide"]);
+});
+test("robots welcomes search and AI answers, and the IndexNow key is served", async ({ request }) => {
+  const robots = await (await request.get("/robots.txt")).text();
+  expect(robots).toContain("Content-Signal: search=yes, ai-input=yes");
+  expect(robots).toContain(`Sitemap: ${site}/sitemap-index.xml`);
+  const key = readFileSync("scripts/indexnow.mjs", "utf8").match(/KEY = "([0-9a-f]{32})"/)[1];
+  expect(await (await request.get(`/${key}.txt`)).text()).toBe(key);
 });

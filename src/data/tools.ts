@@ -184,3 +184,7 @@ export const FORMAT_FACTS: Record<string, string> = {
 export const tools: Tool[] = [...base, ...conv];
 export const byId = (id: string) => tools.find((x) => x.id === id);
 export const GROUPS = { image: ["Convert", "Optimise", "Edit", "AI", "Privacy", "Create"], pdf: ["Organise", "Optimise", "Security", "Annotate", "Convert", "Inspect"] } as const;
+/** The conversions people look for most, listed beside the general tools. */
+export const POPULAR = ["heic-to-jpg", "webp-to-png", "png-to-jpg", "jpg-to-heic", "jpg-to-avif", "svg-to-png"].map((id) => tools.find((t) => t.id === id));
+/** The tools a person can pick from in the rail and the library: general tools by group, with the popular conversions under Convert. */
+export const shelf = (kind: "image" | "pdf") => GROUPS[kind].map((g) => ({ g, items: [...tools.filter((t) => t.kind === kind && t.group === g && !t.run), ...(kind === "image" && g === "Convert" ? POPULAR : [])] }));

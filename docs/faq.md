@@ -16,7 +16,7 @@ No. There are no analytics, cookies or accounts. Cloudflare, which hosts the pub
 
 ### What does Lathe store on my device?
 
-Your slider and menu choices, the app's code, and any AI models you chose to download. It never stores your files, passwords, signatures or anything you type. A file passed to the next tool is held briefly in encrypted form and deleted when that tool opens.
+Your slider and menu choices, the names of the tools you opened last, the app's code, and any AI models you chose to download. It never stores your files, passwords, signatures or anything you type. A file passed to the next tool is held briefly in encrypted form and deleted when that tool opens.
 
 ## PDF
 
