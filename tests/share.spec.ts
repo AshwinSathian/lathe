@@ -24,6 +24,7 @@ const holds = (all: string, s: string) => {
 };
 const pdfText = (page: Page, b: Buffer) => page.evaluate(async (b64) => {
   const pdfjs: any = await import(/* @vite-ignore */ (performance.getEntriesByType("resource") as any[]).map((r) => r.name).find((n) => /\/pdf[-.][^/]*\.js$/.test(n) && !/worker/.test(n)) ?? "");
+  while (!pdfjs.GlobalWorkerOptions.workerSrc) await new Promise((r) => setTimeout(r, 20)); // the app sets it just after the module loads
   const d = await pdfjs.getDocument({ data: Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)) }).promise; const t: string[] = [];
   for (let i = 1; i <= d.numPages; i++) t.push((await (await d.getPage(i)).getTextContent()).items.map((x: any) => x.str).join(" "));
   return t;

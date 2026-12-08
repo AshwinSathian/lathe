@@ -54,6 +54,7 @@ test("text in a scanned page can be searched", async ({ page }) => {
   await page.waitForFunction(() => (performance.getEntriesByType("resource") as any[]).some((r) => /\/pdf[-.][^/]*\.js$/.test(r.name) && !/worker/.test(r.name)));
   const text = await page.evaluate(async (b64) => {
     const pdfjs: any = await import(/* @vite-ignore */ (performance.getEntriesByType("resource") as any[]).map((r) => r.name).find((n) => /\/pdf[-.][^/]*\.js$/.test(n) && !/worker/.test(n)) ?? "");
+    while (!pdfjs.GlobalWorkerOptions.workerSrc) await new Promise((r) => setTimeout(r, 20)); // the app sets it just after the module loads
     const d = await pdfjs.getDocument({ data: Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0)) }).promise;
     return (await (await d.getPage(1)).getTextContent()).items.map((x: any) => x.str).join(" ");
   }, pdf.toString("base64"));

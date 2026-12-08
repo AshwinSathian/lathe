@@ -24,6 +24,7 @@ const buf = (o: { b64?: string }) => Buffer.from(o.b64, "base64");
 /** Text per page, read by PDF.js: a second reader, independent of pdf-lib, which wrote the file. */
 const pages = async (page: Page, b64: string) => (await expect(page.locator("#stage canvas").first()).toBeVisible({ timeout: 20_000 }), page.evaluate(async (b64) => {
   const pdfjs: any = await import(/* @vite-ignore */ (performance.getEntriesByType("resource") as any[]).map((r) => r.name).find((n) => /\/pdf[-.][^/]*\.js$/.test(n) && !/worker/.test(n)) ?? "");
+  while (!pdfjs.GlobalWorkerOptions.workerSrc) await new Promise((r) => setTimeout(r, 20)); // the app sets it just after the module loads
   const d = await pdfjs.getDocument({ data: Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)) }).promise, out: string[] = [];
   for (let i = 1; i <= d.numPages; i++) out.push((await (await d.getPage(i)).getTextContent()).items.map((x: any) => x.str).join(" ").replace(/\s+/g, " "));
   return out;

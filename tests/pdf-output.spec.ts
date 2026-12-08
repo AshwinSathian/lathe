@@ -20,6 +20,7 @@ async function run(page: Page, id: string, files: any, params: object = {}) {
 /** Text items with positions, read by PDF.js in the page. */
 const words = (page: Page, b: Buffer) => page.evaluate(async (b64) => {
   const pdfjs: any = await import(/* @vite-ignore */ (performance.getEntriesByType("resource") as any[]).map((r) => r.name).find((n) => /\/pdf[-.][^/]*\.js$/.test(n) && !/worker/.test(n)) ?? "");
+  while (!pdfjs.GlobalWorkerOptions.workerSrc) await new Promise((r) => setTimeout(r, 20)); // the app sets it just after the module loads
   const data = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), doc = await pdfjs.getDocument({ data }).promise, out: { s: string; on: boolean }[] = [];
   for (let i = 1; i <= doc.numPages; i++) { const pg = await doc.getPage(i), vp = pg.getViewport({ scale: 1 }); for (const it of (await pg.getTextContent()).items as any[]) if (it.str?.trim()) { const [x, y] = vp.convertToViewportPoint(it.transform[4], it.transform[5]); out.push({ s: it.str.trim(), on: x >= -1 && y >= -1 && x <= vp.width + 1 && y <= vp.height + 1 }); } }
   return out;
