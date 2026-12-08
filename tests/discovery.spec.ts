@@ -114,7 +114,7 @@ test("every page has its own link preview card, labels and indexing rules", asyn
   const cards = new Set<string>();
   for (const { path, html } of await all(request)) {
     const card = attr(html, /<meta property="og:image" content="([^"]+)"/);
-    expect(card, path).toMatch(new RegExp(`^${site}/og[/.]`));
+    expect(card === `${site}/og.png` || card.startsWith(`${site}/og/`), `${path}: ${card}`).toBe(true);
     expect(html, path).toContain(`<meta name="twitter:image" content="${card}"`);
     expect(html, path).toContain('<meta name="twitter:card" content="summary_large_image"');
     expect(html, path).toMatch(/<meta name="twitter:label1" content="[^"]+"><meta name="twitter:data1" content="[^"]+">/);
