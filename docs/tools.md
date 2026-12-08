@@ -119,7 +119,8 @@ Generated from [`src/data/tools.ts`](../src/data/tools.ts) by `npm run docs`.
 |---|---|---|
 | [Password protect PDF](https://lathe.ashwinsathian.com/protect-pdf) | Encrypt a PDF with AES-256 and control printing and copying. | qpdf in WebAssembly |
 | [Unlock PDF](https://lathe.ashwinsathian.com/unlock-pdf) | Remove a PDF's password when you know it, and clear its restrictions. | qpdf in WebAssembly |
-| [Redact PDF](https://lathe.ashwinsathian.com/redact-pdf) | Black out text and images so they are really gone from the file. | PDF.js, pdf-lib |
+| [Redact PDF](https://lathe.ashwinsathian.com/redact-pdf) | Black out text and images so they are really gone, and let Lathe find the personal details to mark. | PDF.js, pdf-lib |
+| [Check before sharing](https://lathe.ashwinsathian.com/share-check) | See what a PDF, Word file or photo would give away, and get a copy without it. | pdf-lib, PDF.js, OOXML reader, exifr |
 | [Edit PDF metadata](https://lathe.ashwinsathian.com/pdf-metadata) | Change or wipe a PDF's title, author and hidden properties. | pdf-lib |
 
 ### Annotate

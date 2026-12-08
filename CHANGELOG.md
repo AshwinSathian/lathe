@@ -6,6 +6,7 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ### Added
 
+- Check before sharing: drop PDFs, Word files or photos to see what they would give away beyond what shows, and get a cleaned copy. It finds text hidden under boxes or coloured like the page, earlier versions saved inside a PDF, comments, tracked changes, authors, attached files, scripts, hidden layers, template paths, session IDs, photo locations, camera serial numbers and hidden thumbnails. Each finding says whether it was removed or needs you, and the result lists what was not checked
 - Redact PDF can find personal details for you: email addresses, phone and card numbers, IBANs, US, UK and Indian ID numbers, optionally IP addresses and dates, and any words you type. Each match gets a dashed box to check before applying. Card numbers, IBANs and Aadhaar numbers must pass their check digits. Pages that are pictures of text are named, and can be read with OCR first
 
 - Every page has its own link preview card, drawn at build time in the app's style: the home page, all 86 tools, the docs index, each doc and the privacy page. Previews in Slack and similar apps also show two labelled facts, such as whether files are uploaded

@@ -14,7 +14,9 @@ async function engine(id: string): Promise<Run> {
   const { pdfTools } = await import("./pdf");
   if (pdfTools[id]) return pdfTools[id];
   const { officeTools } = await import("./office");
-  return officeTools[id];
+  if (officeTools[id]) return officeTools[id];
+  const { shareTools } = await import("./share");
+  return shareTools[id];
 }
 
 self.onmessage = async ({ data: m }) => {

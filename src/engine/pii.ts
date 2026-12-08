@@ -1,16 +1,16 @@
 // Finds personal data in plain text. Pure functions, so they run the same on a page's text layer, OCR output or a test.
 
 export const KINDS = [
-  ["email", "Email addresses"],
-  ["phone", "Phone numbers"],
-  ["card", "Payment card numbers"],
-  ["iban", "IBANs"],
-  ["ssn", "US Social Security numbers"],
-  ["nino", "UK National Insurance numbers"],
-  ["aadhaar", "Aadhaar numbers"],
-  ["pan", "Indian PAN numbers"],
-  ["ip", "IP addresses"],
-  ["date", "Dates"],
+  ["email", "Email addresses", "Email address"],
+  ["phone", "Phone numbers", "Phone number"],
+  ["card", "Payment card numbers", "Payment card number"],
+  ["iban", "IBANs", "IBAN"],
+  ["ssn", "US Social Security numbers", "US Social Security number"],
+  ["nino", "UK National Insurance numbers", "UK National Insurance number"],
+  ["aadhaar", "Aadhaar numbers", "Aadhaar number"],
+  ["pan", "Indian PAN numbers", "Indian PAN number"],
+  ["ip", "IP addresses", "IP address"],
+  ["date", "Dates", "Date"],
 ] as const;
 export type Kind = (typeof KINDS)[number][0] | "term";
 export interface Hit { kind: Kind; start: number; end: number; text: string }
@@ -89,4 +89,4 @@ export function findSensitive(text: string, kinds: Iterable<string>, terms: stri
   return kept.sort((a, b) => a.start - b.start);
 }
 
-export const labelOf = (k: Kind) => (k === "term" ? "Your search terms" : KINDS.find(([id]) => id === k)[1]);
+export const labelOf = (k: Kind, one = false) => (k === "term" ? (one ? "Search term" : "Your search terms") : KINDS.find(([id]) => id === k)[one ? 2 : 1]);

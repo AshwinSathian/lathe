@@ -263,12 +263,19 @@ input[type=range]:active::-webkit-slider-thumb { transform: scale(1.18); }
 .box.sig { background: none; border-style: dashed; }
 /* Proposed by a search: dashed in brass until the person accepts it by applying, and the matched text stays faintly visible to check. */
 .box.found { border: 2px dashed var(--brass); background: rgba(0,0,0,.55); }
-.find { display: grid; gap: 10px; padding: 12px; border-radius: 6px; background: var(--sunk); }
-.find summary { cursor: pointer; font-weight: 560; font-size: var(--step--1); }
-.find[open] summary { margin-bottom: 4px; }
-.find .checks { display: grid; gap: 0 14px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
-.find textarea { min-height: 56px; }
-.findreport { display: grid; gap: 6px; color: var(--ink); } .box img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.findpanel { display: grid; gap: 10px; padding: 12px; border-radius: 6px; background: var(--sunk); }
+.findpanel summary { cursor: pointer; font-weight: 560; font-size: var(--step--1); }
+.findpanel[open] summary { margin-bottom: 4px; }
+.findpanel .checks { display: grid; gap: 0 14px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.findpanel textarea { min-height: 56px; }
+.findreport { display: grid; gap: 6px; color: var(--ink); }
+.findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.findings li { display: grid; grid-template-columns: 6.5em 1fr; gap: 10px; align-items: start; padding: 10px 12px; border-radius: 6px; background: var(--sunk); font-size: var(--step--1); }
+.findings b { font-weight: 600; } .findings p { color: var(--soft); overflow-wrap: anywhere; } .findings a { color: var(--act); }
+.findings .lvl { font-size: .78rem; font-weight: 600; letter-spacing: .02em; padding: 2px 8px; border-radius: 999px; text-align: center; border: 1px solid currentColor; }
+.findings .fixed .lvl { color: var(--good); } .findings .needs .lvl { color: var(--bad); } .findings .kept .lvl { color: var(--soft); }
+.findings .needs { box-shadow: inset 3px 0 0 var(--bad); }
+.unchecked { color: var(--soft); font-size: var(--step--1); } .box img { width: 100%; height: 100%; display: block; pointer-events: none; }
 .box .del { position: absolute; top: -14px; left: -14px; width: 28px; height: 28px; display: grid; place-items: center; line-height: 1; border-radius: 50%; border: 0; background: var(--bad); color: #fff; cursor: pointer; font-size: 15px; }
 .box .grip { position: absolute; right: -14px; bottom: -14px; width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 2px solid var(--act); cursor: nwse-resize; touch-action: none; }
 .cropbox { position: absolute; box-shadow: 0 0 0 9999px rgba(8,14,28,.62); border: 1px solid #fff; cursor: move; touch-action: none; background-image: linear-gradient(rgba(255,255,255,.34), rgba(255,255,255,.34)), linear-gradient(rgba(255,255,255,.34), rgba(255,255,255,.34)), linear-gradient(90deg, rgba(255,255,255,.34), rgba(255,255,255,.34)), linear-gradient(90deg, rgba(255,255,255,.34), rgba(255,255,255,.34)); background-size: 100% 1px, 100% 1px, 1px 100%, 1px 100%; background-position: 0 33.33%, 0 66.66%, 33.33% 0, 66.66% 0; background-repeat: no-repeat; }

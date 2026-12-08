@@ -1,6 +1,6 @@
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFOperator, PDFRawStream, PDFRef, PDFStream, PDFString, PDFHexString, PDFContentStream, decodePDFRawStream, StandardFonts, degrees, popGraphicsState, pushGraphicsState, rgb, concatTransformationMatrix as concatTransformation, PDFTextField, PDFCheckBox, PDFDropdown, PDFRadioGroup, PDFOptionList, type PDFFont, type PDFObject, type PDFPage } from "pdf-lib";
 import { unzlibSync } from "fflate";
-import { Say, bytesOf, eachFile as each, pagesIn, parseRanges, stem, zipOut, type Ctx, type In, type Out, type Run } from "./core";
+import { Say, bytesOf, eachFile as each, pagesIn, parseRanges, stem, zipOut, type Ctx, type Finding, type In, type Out, type Run } from "./core";
 import { EXT, MIME, encode, jpegIcc, load as loadImage, sniff, stripJpeg } from "./codecs";
 import qpdfWasm from "@neslinesli93/qpdf-wasm/dist/qpdf.wasm?url";
 
@@ -1087,4 +1087,132 @@ export async function pdfFields(f: In) {
     if (x instanceof PDFRadioGroup) return [{ ...base, kind: "RadioGroup", value: x.getSelected() ?? "" }];
     return [];
   });
+}
+
+/* Check before sharing */
+const MARKUP_KEEP = new Set(["Link", "Widget"]);
+const fileName = (fs: unknown) => { if (!(fs instanceof PDFDict)) return ""; for (const k of ["UF", "F"]) { const v = fs.lookup(PDFName.of(k)); if (v instanceof PDFString || v instanceof PDFHexString) return v.decodeText(); } return ""; };
+const textOfObj = (v: unknown) => (v instanceof PDFString || v instanceof PDFHexString ? v.decodeText() : "");
+/** Leaves of a name tree, such as the list of attached files. */
+function nameLeaves(node: unknown, out: unknown[] = [], depth = 0): unknown[] {
+  if (!(node instanceof PDFDict) || depth > 32) return out;
+  const names = node.lookup(PDFName.of("Names")), kidsArr = node.lookup(PDFName.of("Kids"));
+  if (names instanceof PDFArray) for (let i = 1; i < names.size(); i += 2) out.push(names.lookup(i));
+  if (kidsArr instanceof PDFArray) for (let i = 0; i < kidsArr.size(); i++) nameLeaves(kidsArr.lookup(i), out, depth + 1);
+  return out;
+}
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const listed = (a: string[], max = 5) => `${a.slice(0, max).join(", ")}${a.length > max ? ` and ${a.length - max} more` : ""}`;
+
+/** Finds what a PDF would share beyond what its pages show, and returns a copy without it. */
+export async function pdfCheck(f: In, p: { flattenHidden: boolean }, ctx: Ctx): Promise<{ findings: Finding[]; bytes: Uint8Array }> {
+  const raw = await bytesOf(f), head = new TextDecoder("latin1").decode(raw.subarray(0, 1024)), findings: Finding[] = [];
+  if (looksEncrypted(raw)) { try { await open(f); } catch { throw new Say(`${f.name} is password protected. Unlock it first, then check it.`); } }
+  // Each save that appends to a file leaves the earlier version readable. A linearised file has one extra marker by design.
+  const versions = (new TextDecoder("latin1").decode(raw).match(/%%EOF/g)?.length ?? 1) - (/\/Linearized/.test(head) ? 1 : 0);
+  if (versions > 1) findings.push({ level: "fixed", what: "Earlier versions", detail: `${plural(versions - 1, "earlier version")} of this file ${versions > 2 ? "are" : "is"} saved inside it. Text deleted or changed in an earlier edit can be read back. The copy keeps only what the pages show now.` });
+  const { doc, bytes: opened } = await open(f), ctxObj = doc.context;
+  // The reader that draws pages is stricter than the one that edits them, so it reads a copy qpdf has rebuilt.
+  const bytes = (await qpdf(opened, (i, o) => [i, o])).bytes;
+  if (traits.get(f)?.xfa) findings.push({ level: "needs", what: "XFA form data", detail: "This is an XFA form. Its data is stored apart from the pages, and Lathe cannot check or clean it. Print it to PDF from a full PDF reader before sharing." });
+  if (traits.get(f)?.signed) findings.push({ level: "kept", what: "Digital signature", detail: "The original is signed. The cleaned copy is a new file, so the signature will not validate on it. Share the original if the signature matters more." });
+
+  // Properties and XMP
+  const info: [string, string][] = ([["Author", doc.getAuthor()], ["Title", doc.getTitle()], ["Subject", doc.getSubject()], ["Keywords", doc.getKeywords()], ["Made with", doc.getCreator()], ["Converted by", doc.getProducer()]] as [string, string][]).filter(([, v]) => v?.trim());
+  const xmps = ctxObj.enumerateIndirectObjects().filter(([, o]) => o instanceof PDFStream && nameOf(o.dict.lookup(PDFName.of("Type"))) === "Metadata");
+  const xmpText = xmps.map(([, o]) => { try { return new TextDecoder().decode(o instanceof PDFRawStream ? decodePDFRawStream(o).decode() : new Uint8Array()); } catch { return ""; } }).join("\n");
+  if (info.length) findings.push({ level: "fixed", what: "Document properties", detail: info.map(([k, v]) => `${k}: ${v}`).join("; ") });
+  if (xmps.length) findings.push({ level: "fixed", what: "XMP metadata", detail: `${plural(xmps.length, "metadata packet")}${/xmpMM:History/.test(xmpText) ? ", including an edit history" : ""}${/xmpMM:DerivedFrom|stRef:/.test(xmpText) ? " and the files it was made from" : ""}.` });
+
+  // Scripts, attachments, comments, form values
+  const names = doc.catalog.lookup(PDFName.of("Names")), objs = ctxObj.enumerateIndirectObjects().map(([, o]) => (o instanceof PDFStream ? o.dict : o)).filter((o): o is PDFDict => o instanceof PDFDict);
+  const scripts = objs.filter((d) => nameOf(d.lookup(PDFName.of("S"))) === "JavaScript" || d.has(PDFName.of("JS"))).length + (names instanceof PDFDict && names.has(PDFName.of("JavaScript")) ? 1 : 0);
+  if (scripts) findings.push({ level: "fixed", what: "Scripts", detail: `${plural(scripts, "script")} that can run when the file is opened or used.` });
+  const attachedSpecs = names instanceof PDFDict ? nameLeaves(names.lookup(PDFName.of("EmbeddedFiles"))) : [];
+  const annots = doc.getPages().flatMap((pg, i) => { const a = pg.node.Annots(); return a ? a.asArray().map((r) => ({ page: i, d: ctxObj.lookup(r) })).filter((x): x is { page: number; d: PDFDict } => x.d instanceof PDFDict) : []; });
+  const fileAnnots = annots.filter((x) => nameOf(x.d.lookup(PDFName.of("Subtype"))) === "FileAttachment");
+  const attached = [...attachedSpecs, ...fileAnnots.map((x) => x.d.lookup(PDFName.of("FS")))].map(fileName).map((n) => n || "unnamed file");
+  if (attached.length) findings.push({ level: "fixed", what: "Attached files", detail: listed(attached) });
+  const markups = annots.filter((x) => !MARKUP_KEEP.has(nameOf(x.d.lookup(PDFName.of("Subtype")))) && nameOf(x.d.lookup(PDFName.of("Subtype"))) !== "FileAttachment");
+  const authors = [...new Set(markups.map((x) => textOfObj(x.d.lookup(PDFName.of("T")))).filter(Boolean))];
+  const visibleNotes = markups.filter((x) => nameOf(x.d.lookup(PDFName.of("Subtype"))) !== "Popup");
+  if (visibleNotes.length) findings.push({ level: "fixed", what: "Comments and markup", detail: `${plural(visibleNotes.length, "comment, highlight or drawing")} on page${new Set(visibleNotes.map((x) => x.page)).size === 1 ? "" : "s"} ${listed([...new Set(visibleNotes.map((x) => String(x.page + 1)))], 8)}${authors.length ? `, by ${listed(authors)}` : ""}.` });
+  let filled = 0, hiddenFilled: string[] = [];
+  try {
+    for (const fld of doc.getForm().getFields()) {
+      const v = fld instanceof PDFTextField ? fld.getText() : fld instanceof PDFCheckBox ? (fld.isChecked() ? "on" : "") : fld instanceof PDFDropdown || fld instanceof PDFOptionList ? fld.getSelected().join("") : fld instanceof PDFRadioGroup ? fld.getSelected() ?? "" : "";
+      if (!v) continue; filled++;
+      if (fld.acroField.getWidgets().every((w) => (w.dict.lookup(PDFName.of("F")) instanceof PDFNumber ? (w.dict.lookup(PDFName.of("F")) as PDFNumber).asNumber() : 0) & 0b10)) hiddenFilled.push(fld.getName());
+    }
+  } catch { /* No usable form. */ }
+  if (hiddenFilled.length) findings.push({ level: "needs", what: "Hidden form fields with values", detail: `${listed(hiddenFilled)} hold values that are not shown on the page. Use Flatten PDF, which leaves hidden fields out.`, tool: "flatten-pdf" });
+  else if (filled) findings.push({ level: "kept", what: "Filled form fields", detail: `${plural(filled, "field")} with values, kept as you see them. Use Flatten PDF to lock them.`, tool: "flatten-pdf" });
+
+  // Content that is in the file but not on the page: hidden layers, text no one can see, cropped-off areas.
+  const props = doc.catalog.lookup(PDFName.of("OCProperties")), cfg = props instanceof PDFDict ? props.lookup(PDFName.of("D")) : null, off = cfg instanceof PDFDict ? cfg.lookup(PDFName.of("OFF")) : null;
+  const hiddenLayers = off instanceof PDFArray ? off.asArray().map((r) => ctxObj.lookup(r)).filter((d): d is PDFDict => d instanceof PDFDict).map((d) => textOfObj(d.lookup(PDFName.of("Name"))) || "unnamed") : [];
+  const n = doc.getPageCount(), flagged = new Set<number>(), hiddenSample: string[] = [], hiddenPages = new Set<number>(), croppedPages = new Set<number>(), key = crypto.randomUUID();
+  for (let i = 0; i < n; i++) {
+    ctx.progress(0.1 + (0.6 * i) / n, `Reading page ${i + 1} of ${n}`);
+    const pg = doc.getPage(i), mb = pg.getMediaBox(), cb = pg.getCropBox();
+    if (cb.width < mb.width - 2 || cb.height < mb.height - 2) { croppedPages.add(i + 1); flagged.add(i); }
+    const items = await ctx.main<{ str: string; h: number; box: number[] }[]>("text", { doc: new Blob([bytes as BlobPart]), key, page: i });
+    if (!items.some((t) => t.str.trim())) continue;
+    // Twice the page's size in points, so thin strokes of small text still reach a pixel.
+    const k = 2, b = await render(ctx, bytes, key, i, 72 * k), im = toImg(b); b.close();
+    for (const t of items) {
+      if (!t.str.trim()) continue;
+      const [bx0, by0, bx1, by1] = t.box.map((v) => v * k), outside = bx1 < 0 || by1 < 0 || bx0 > im.width || by0 > im.height, tiny = t.h < 1;
+      let lo = 255, hi = 0;
+      // Text that shows makes the pixels under it vary. A flat patch means it is covered, coloured like the page, or clipped away.
+      if (!outside && !tiny) {
+        const xa = Math.max(0, Math.floor(bx0)), xb = Math.min(im.width - 1, Math.ceil(bx1)), ya = Math.max(0, Math.floor(by0)), yb = Math.min(im.height - 1, Math.ceil(by1));
+        for (let y = ya; y <= yb && hi - lo < 6; y++) for (let x = xa; x <= xb; x++) { const q = (y * im.width + x) * 4, v = 0.299 * im.data[q] + 0.587 * im.data[q + 1] + 0.114 * im.data[q + 2]; if (v < lo) lo = v; if (v > hi) hi = v; }
+      }
+      if (outside || tiny || hi - lo < 6) { hiddenPages.add(i + 1); flagged.add(i); if (hiddenSample.join(" ").length < 120) hiddenSample.push(t.str.trim()); }
+    }
+  }
+  await ctx.main("closeDoc", { key, size: bytes.length });
+  const fix = p.flattenHidden !== false;
+  if (hiddenPages.size) findings.push({ level: fix ? "fixed" : "needs", what: "Text you cannot see", detail: `Page${hiddenPages.size === 1 ? "" : "s"} ${listed([...hiddenPages].map(String), 8)} ${hiddenPages.size === 1 ? "holds" : "hold"} text that is covered, coloured like the page or outside it, but can still be copied or searched: “${hiddenSample.join(" ").slice(0, 120)}”.${fix ? " Those pages were rebuilt as images in the copy, so the text is gone." : " Use Redact PDF to remove it."}`, tool: fix ? undefined : "redact-pdf" });
+  if (croppedPages.size) findings.push({ level: fix ? "fixed" : "needs", what: "Cropped-off areas", detail: `Page${croppedPages.size === 1 ? "" : "s"} ${listed([...croppedPages].map(String), 8)} ${croppedPages.size === 1 ? "is" : "are"} cropped, and whatever was cut off is still in the file.${fix ? " Those pages were rebuilt from what shows, so it is gone." : ""}`, tool: fix ? undefined : "redact-pdf" });
+  if (hiddenLayers.length) findings.push({ level: fix ? "fixed" : "needs", what: "Hidden layers", detail: `${listed(hiddenLayers)} ${hiddenLayers.length === 1 ? "is" : "are"} switched off but still in the file.${fix ? " Every page was rebuilt from what shows, so hidden layers are gone." : ""}`, tool: fix ? undefined : "redact-pdf" });
+
+  // The copy
+  ctx.progress(0.75, "Making the cleaned copy");
+  const info2 = ctxObj.trailerInfo.Info; if (info2) { ctxObj.delete(info2 as PDFRef); ctxObj.trailerInfo.Info = undefined; }
+  let photoMeta = 0;
+  for (const [ref, o] of ctxObj.enumerateIndirectObjects()) {
+    const d = o instanceof PDFStream ? o.dict : o instanceof PDFDict ? o : null; if (!d) continue;
+    if (nameOf(d.lookup(PDFName.of("Type"))) === "Metadata") { ctxObj.delete(ref); continue; }
+    for (const k of ["Metadata", "PieceInfo", "AA"]) d.delete(PDFName.of(k));
+    if (nameOf(d.lookup(PDFName.of("S"))) === "JavaScript" || d.has(PDFName.of("JS"))) { d.delete(PDFName.of("JS")); d.set(PDFName.of("S"), PDFName.of("Named")); d.set(PDFName.of("N"), PDFName.of("None")); }
+    if (o instanceof PDFRawStream && nameOf(o.dict.lookup(PDFName.of("Filter"))) === "DCTDecode") { const clean = stripJpeg(o.contents); if (clean && clean.length !== o.contents.length) { photoMeta++; ctxObj.assign(ref, PDFRawStream.of(o.dict, clean)); } }
+  }
+  if (photoMeta) findings.push({ level: "fixed", what: "Photo metadata", detail: `${plural(photoMeta, "embedded photo")} carried camera or location data.` });
+  if (names instanceof PDFDict) { names.delete(PDFName.of("JavaScript")); names.delete(PDFName.of("EmbeddedFiles")); }
+  doc.catalog.delete(PDFName.of("OpenAction"));
+  for (const pg of doc.getPages()) {
+    const a = pg.node.Annots(); if (!a) continue;
+    const keep = a.asArray().filter((r) => { const d = ctxObj.lookup(r); return d instanceof PDFDict && MARKUP_KEEP.has(nameOf(d.lookup(PDFName.of("Subtype")))); });
+    if (keep.length) pg.node.set(PDFName.of("Annots"), ctxObj.obj(keep)); else pg.node.delete(PDFName.of("Annots"));
+  }
+  let out = await saved(doc);
+  if (fix && (hiddenLayers.length || flagged.size)) out = await rebuildPages(out, hiddenLayers.length ? null : flagged, ctx);
+  return { findings, bytes: out };
+}
+
+/** Rebuilds the given pages, or every page, from pixels, and copies the rest as they are. */
+async function rebuildPages(bytes: Uint8Array, which: Set<number> | null, ctx: Ctx) {
+  const src = await PDFDocument.load(bytes), d = await PDFDocument.create(), n = src.getPageCount(), key = crypto.randomUUID();
+  const keep = src.getPageIndices().filter((i) => which && !which.has(i)), kept = new Map<number, PDFPage>();
+  if (keep.length) (await copyOnly(d, src, keep)).forEach((pg, k) => kept.set(keep[k], pg));
+  for (let i = 0; i < n; i++) {
+    if (kept.has(i)) { d.addPage(kept.get(i)); continue; }
+    ctx.progress(0.8 + (0.2 * i) / n, `Rebuilding page ${i + 1} of ${n}`);
+    const b = await render(ctx, bytes, key, i, 200), v = visual(src.getPage(i)), im = await d.embedJpg(await encode(toImg(b), "jpeg", 90));
+    b.close(); d.addPage([v.W, v.H]).drawImage(im, { x: 0, y: 0, width: v.W, height: v.H });
+  }
+  await ctx.main("closeDoc", { key, size: bytes.length });
+  return saved(d);
 }

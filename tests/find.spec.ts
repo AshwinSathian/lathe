@@ -76,7 +76,7 @@ test("boxes land on the text of a rotated page", async ({ page }) => {
   await page.goto("/redact-pdf");
   await page.locator("#stage input[type=file]").first().setInputFiles(await pdfWith(90));
   await expect(page.locator(".docpage canvas").first()).toBeVisible({ timeout: 20_000 });
-  for (const k of KINDS.map(([, l]) => l)) { const c = page.locator(".find label.check", { hasText: k }).locator("input"); if (k !== "Email addresses" && (await c.isChecked())) await c.uncheck(); }
+  for (const k of KINDS.map(([, l]) => l)) { const c = page.locator(".findpanel label.check", { hasText: k }).locator("input"); if (k !== "Email addresses" && (await c.isChecked())) await c.uncheck(); }
   await page.getByRole("button", { name: "Find and mark" }).click();
   await expect(page.locator(".box.found")).toHaveCount(1);
   const [r] = await page.evaluate(() => (window as any).__lathe.params.regions);
@@ -91,7 +91,7 @@ test("a typed term is found, and the applied redaction removes it", async ({ pag
   await page.locator("#stage input[type=file]").first().setInputFiles(await pdfWith());
   await expect(page.locator(".docpage canvas").first()).toBeVisible({ timeout: 20_000 });
   await page.locator("#find-terms").fill("personal");
-  for (const c of await page.locator(".find .checks input").all()) if (await c.isChecked()) await c.uncheck();
+  for (const c of await page.locator(".findpanel .checks input").all()) if (await c.isChecked()) await c.uncheck();
   await page.getByRole("button", { name: "Find and mark" }).click();
   await expect(page.locator(".box.found")).toHaveCount(1);
   await page.getByRole("button", { name: "Apply redactions" }).click();
@@ -106,7 +106,7 @@ test("reads scanned pages with OCR when asked", async ({ page }) => {
   await page.goto("/redact-pdf");
   await page.locator("#stage input[type=file]").first().setInputFiles({ name: "scan.pdf", mimeType: "application/pdf", buffer: Buffer.from(await d.save()) });
   await expect(page.locator(".docpage canvas").first()).toBeVisible({ timeout: 20_000 });
-  await page.locator(".find label.check", { hasText: "Read scanned pages" }).locator("input").check();
+  await page.locator(".findpanel label.check", { hasText: "Read scanned pages" }).locator("input").check();
   await page.getByRole("button", { name: "Find and mark" }).click();
   await expect(page.locator(".findreport")).toContainText("Marked 1 area on page 1", { timeout: 60_000 });
   const [r] = await page.evaluate(() => (window as any).__lathe.params.regions);

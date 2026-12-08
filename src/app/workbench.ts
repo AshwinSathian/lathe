@@ -262,10 +262,11 @@ async function showCurrent() {
   if (tool.editor === "sign") { try { await signSetup(f); } catch (e) { editorFailed(e); } return; }
   if (tool.kind === "pdf" && isPdfFile(f)) { await showPdf(f); return; }
   // Documents and text are not decoded until the run, so the bench just names the file.
-  if (!tool.accepts.includes("image")) { view.className = "view"; view.replaceChildren(el("p", { style: "text-align:center;max-width:36ch", textContent: `${f.name}, ${fmtSize(f.size)}. Ready to convert.` })); go.disabled = !ready(); return; }
+  if (!tool.accepts.includes("image") || !looksImage(f)) { view.className = "view"; view.replaceChildren(el("p", { style: "text-align:center;max-width:36ch", textContent: `${f.name}, ${fmtSize(f.size)}. Ready to convert.` })); go.disabled = !ready(); return; }
   await showImage(f);
 }
 const isPdfFile = (f: In) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+const looksImage = (f: In) => f.type.startsWith("image/") || /\.(heic|heif|avif|jxl|tiff?|bmp|ico|svg|jpe?g|png|webp|gif)$/i.test(f.name);
 const hint = (m: string) => { if (!msg.textContent) { msg.className = "ok"; msg.textContent = m; } };
 
 async function showPdf(f: In | Out, blob?: Blob) {
@@ -399,22 +400,22 @@ function findPanel() {
       view.querySelectorAll(".box.found").forEach((n) => n.remove());
       const sheets = view.querySelectorAll<HTMLElement>(".docpage");
       let first: HTMLElement;
-      for (const x of found) { const b: Box = { page: x.page, x: x.x, y: x.y, w: x.w, h: x.h, found: labelOf(x.kind).replace(/s$/, "") }; boxes.push(b); if (sheets[x.page]) { const n = addBox(sheets[x.page], b, boxes, syncMarks); first ??= n; } }
+      for (const x of found) { const b: Box = { page: x.page, x: x.x, y: x.y, w: x.w, h: x.h, found: labelOf(x.kind, true) }; boxes.push(b); if (sheets[x.page]) { const n = addBox(sheets[x.page], b, boxes, syncMarks); first ??= n; } }
       syncMarks();
       const counts = new Map<string, number>(); for (const x of found) counts.set(labelOf(x.kind), (counts.get(labelOf(x.kind)) ?? 0) + 1);
       const pages = [...new Set(found.map((x) => x.page + 1))];
-      const searched = [...KINDS.filter(([k]) => chosen.has(k)).map(([, l]) => l.toLowerCase()), ...(words.length ? [`${words.length} search term${words.length === 1 ? "" : "s"}`] : [])];
+      const searched = [...KINDS.filter(([k]) => chosen.has(k)).map(([, l]) => l), ...(words.length ? [`${words.length} search term${words.length === 1 ? "" : "s"}`] : [])];
       findReport.className = "ok findreport";
       findReport.replaceChildren(
-        el("p", { textContent: found.length ? `Marked ${found.length} area${found.length === 1 ? "" : "s"} on page${pages.length === 1 ? "" : "s"} ${pages.join(", ")}: ${[...counts].map(([l, n]) => `${l.toLowerCase()} (${n})`).join(", ")}. Check each box, remove any you want to keep, then apply.` : "Nothing matched. That does not mean the document holds none, so read every page before you share it." }),
-        el("p", { textContent: `Searched for ${searched.join(", ")}.${unread.length ? ` Not searched: page${unread.length === 1 ? "" : "s"} ${unread.join(", ")}, which ${unread.length === 1 ? "is a picture" : "are pictures"} of text. Turn on reading scanned pages to include ${unread.length === 1 ? "it" : "them"}.` : ""} Text in photos, handwriting or unusual layouts can be missed.` }),
+        el("p", { textContent: found.length ? `Marked ${found.length} area${found.length === 1 ? "" : "s"} on page${pages.length === 1 ? "" : "s"} ${pages.join(", ")}: ${[...counts].map(([l, n]) => `${l} (${n})`).join(", ")}. Check each box, remove any you want to keep, then apply.` : "Nothing matched. That does not mean the document holds none, so read every page before you share it." }),
+        el("p", { textContent: `Searched for: ${searched.join(", ")}.${unread.length ? ` Not searched: page${unread.length === 1 ? "" : "s"} ${unread.join(", ")}, which ${unread.length === 1 ? "is a picture" : "are pictures"} of text. Turn on reading scanned pages to include ${unread.length === 1 ? "it" : "them"}.` : ""} Text in photos, handwriting or unusual layouts can be missed.` }),
       );
       say(findReport.textContent);
       first?.scrollIntoView({ block: "center" }); first?.focus({ preventScroll: true });
     } catch (e) { findReport.className = "alert"; findReport.textContent = (e as Error).message; }
     busy = false; prog.classList.remove("on"); findBtn.disabled = !files.length; go.disabled = !ready();
   };
-  return el("details", { className: "find", open: true },
+  return el("details", { className: "findpanel", open: true },
     el("summary", { textContent: "Find sensitive information" }),
     el("div", { className: "checks" }, ...checks),
     el("div", { className: "field" }, el("label", { htmlFor: "find-terms", textContent: "Also look for (one per line or comma)" }), terms),
@@ -493,6 +494,7 @@ function drawResults(ms: number) {
     const row = el("div", { className: "res" }, el("b", { textContent: o.name }), small);
     if (o.url) row.append(el("a", { className: "btn small", href: o.url, download: o.name, textContent: "Download" }));
     results.append(row);
+    if (o.findings) results.append(findingsList(o));
   });
   if (outs.some((o) => o.reused)) {
     const secure = el("button", { className: "btn alt", type: "button", textContent: "Remove securely" });
@@ -523,6 +525,17 @@ function drawResults(ms: number) {
     }; return b; });
     results.append(el("div", { className: "field" }, el("span", { className: "lab", textContent: "Keep going with this result" }), el("div", { className: "chips" }, ...chips)));
   }
+}
+
+const LEVELS = { fixed: "Removed", needs: "Needs you", kept: "Kept" } as const;
+const toolName = (id: string) => id.replace(/-/g, " ").replace(/\bpdf\b/, "PDF").replace(/^./, (c) => c.toUpperCase());
+/** What a check found in one file: what the copy no longer carries, and what is left to the person. */
+function findingsList(o: Out) {
+  const order = { needs: 0, fixed: 1, kept: 2 }, list = [...o.findings].sort((a, b) => order[a.level] - order[b.level]);
+  const ul = el("ul", { className: "findings", "aria-label": `Findings for ${o.name}` }, ...list.map((x) => el("li", { className: x.level },
+    el("span", { className: "lvl", textContent: LEVELS[x.level] }),
+    el("div", {}, el("b", { textContent: x.what }), ...(x.detail ? [el("p", { textContent: x.detail })] : []), ...(x.tool ? [el("a", { href: `/${x.tool}`, textContent: `Open ${toolName(x.tool)}` })] : [])))));
+  return el("div", { className: "field" }, ...(list.length ? [ul] : []), ...(o.unchecked ? [el("p", { className: "unchecked", textContent: `Not checked: ${o.unchecked}` })] : []));
 }
 
 /** Shows the output at reading size. The editor stays intact underneath, so marks can still be corrected. */
