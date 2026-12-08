@@ -13,14 +13,14 @@ libheif is LGPL-3.0. Lathe loads it as a separate, unmodified JavaScript and Web
 | [@jsquash/oxipng](https://www.npmjs.com/package/@jsquash/oxipng) | 2.3.0 | Apache-2.0 |
 | [@jsquash/png](https://www.npmjs.com/package/@jsquash/png) | 3.1.1 | Apache-2.0 |
 | [@jsquash/webp](https://www.npmjs.com/package/@jsquash/webp) | 1.5.0 | Apache-2.0 |
-| [@mediapipe/tasks-vision](https://www.npmjs.com/package/@mediapipe/tasks-vision) | 1.2.3 | Apache-2.0 |
+| [@mediapipe/tasks-vision](https://www.npmjs.com/package/@mediapipe/tasks-vision) | 1.3.0 | Apache-2.0 |
 | [@neslinesli93/qpdf-wasm](https://www.npmjs.com/package/@neslinesli93/qpdf-wasm) | 0.3.1 | ISC |
 | [exifr](https://www.npmjs.com/package/exifr) | 7.1.3 | MIT |
 | [fflate](https://www.npmjs.com/package/fflate) | 0.8.3 | MIT |
 | [gifenc](https://www.npmjs.com/package/gifenc) | 1.0.3 | MIT |
 | [imagetracerjs](https://www.npmjs.com/package/imagetracerjs) | 1.2.6 | Unlicense |
 | [libheif-js](https://www.npmjs.com/package/libheif-js) | 1.23.5 | LGPL-3.0 |
-| [marked](https://www.npmjs.com/package/marked) | 18.2.1 | MIT |
+| [marked](https://www.npmjs.com/package/marked) | 18.4.0 | MIT |
 | [pdf-lib](https://www.npmjs.com/package/pdf-lib) | 1.17.1 | MIT |
 | [pdfjs-dist](https://www.npmjs.com/package/pdfjs-dist) | 6.5.438 | Apache-2.0 |
 | [svgo](https://www.npmjs.com/package/svgo) | 4.1.0 | MIT |
