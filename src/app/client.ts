@@ -112,6 +112,8 @@ async function ocr({ bitmap, lang }: { bitmap: ImageBitmap; lang: string }) {
   const words = (data.blocks ?? []).flatMap((b: any) => b.paragraphs.flatMap((p: any) => p.lines.flatMap((l: any) => l.words.map((x: any) => ({ text: x.text, ...x.bbox })))));
   return { text: data.text as string, words };
 }
+/** Word boxes in the bitmap's pixels, for pages that have no text layer. */
+export const ocrWords = async (bitmap: ImageBitmap, lang: string): Promise<{ text: string; x0: number; y0: number; x1: number; y1: number }[]> => (await ocr({ bitmap, lang })).words;
 
 async function rasterSvg({ text }: { text: string }) {
   // Parsed and re-serialised without scripts; drawn through <img>, which cannot run them or load anything.

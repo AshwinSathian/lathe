@@ -6,6 +6,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ### Added
 
+- Redact PDF can find personal details for you: email addresses, phone and card numbers, IBANs, US, UK and Indian ID numbers, optionally IP addresses and dates, and any words you type. Each match gets a dashed box to check before applying. Card numbers, IBANs and Aadhaar numbers must pass their check digits. Pages that are pictures of text are named, and can be read with OCR first
+
 - Every page has its own link preview card, drawn at build time in the app's style: the home page, all 86 tools, the docs index, each doc and the privacy page. Previews in Slack and similar apps also show two labelled facts, such as whether files are uploaded
 - Search Lathe from the browser's address bar. A query opens the tool finder on the workbench, and search engines can use the same address
 - The installed app offers shortcuts to five common tools, shows screenshots in its install dialog, and reuses an open window when a file is opened with it

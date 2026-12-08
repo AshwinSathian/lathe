@@ -79,9 +79,9 @@ export function cropEditor(frame: HTMLElement, getAspect: () => number | null, p
   return { applyAspect };
 }
 
-type Box = Rect & { page: number; png?: Uint8Array; url?: string };
+type Box = Rect & { page: number; png?: Uint8Array; url?: string; found?: string };
 function addBox(surface: HTMLElement, b: Box, all: Box[], changed: () => void) {
-  const n = el("div", { className: b.url ? "box sig" : "box", tabIndex: 0, role: "group", "aria-label": `Marked area on page ${b.page + 1}. Arrow keys move it, Shift and arrow keys resize it, Delete removes it.` });
+  const n = el("div", { className: b.url ? "box sig" : b.found ? "box found" : "box", tabIndex: 0, role: "group", title: b.found ?? "", "aria-label": `${b.found ? `Found: ${b.found}. ` : ""}Marked area on page ${b.page + 1}. Arrow keys move it, Shift and arrow keys resize it, Delete removes it.` });
   if (b.url) n.append(el("img", { src: b.url, alt: "" }));
   const remove = () => {
     all.splice(all.indexOf(b), 1); n.remove(); changed();

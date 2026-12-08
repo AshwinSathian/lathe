@@ -1,6 +1,8 @@
 import type { Control, Tool } from "../data/tools";
 import type { In, Out } from "../engine/core";
 import { cancelJobs, clearStash, openPdf, renderPage, runTool, stash, unstash } from "./client";
+import { findInPdf } from "./find";
+import { KINDS, labelOf, parseTerms } from "../engine/pii";
 import { addBox, announcer, cropEditor, el, formFields, pageMarkup, pagesEditor, regionSurface, signaturePanel, type Box, type Rect } from "./editors";
 
 const bench = document.querySelector<HTMLElement>("#bench"), stage = document.querySelector<HTMLElement>("#stage"), panel = document.querySelector<HTMLElement>("#panel");
@@ -24,6 +26,7 @@ let leaveResult: (() => void) | null = null;
 const boxes: Box[] = [];
 let pagesApi: { append(next?: In[]): Promise<void> }, pagesFiles = 0, pagesIds: string[] = [];
 const pagesKept = () => pagesIds.every((id, i) => files[i]?.id === id);
+let findBtn: HTMLButtonElement, findReport: HTMLElement;
 let signature: { png: Uint8Array; url: string; ratio: number } | null = null, cropApi: { applyAspect(): void };
 
 const fmtSize = (n: number) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB` : `${(n / 1048576).toFixed(n < 104857600 ? 2 : 1)} MB`);
@@ -93,6 +96,7 @@ if (engineId === "redact-pdf") {
   const weaker = el("p", { className: "weaker", textContent: "Keeping text selectable is weaker. Pages you did not mark keep their original content, and Lathe cannot prove they hide nothing." });
   const show = () => { weaker.hidden = params.flattenAll !== false; };
   controlsHost.append(weaker); controlsHost.addEventListener("change", show); show();
+  extra.append(findPanel());
 }
 const ranges = shown.filter((c) => c.type === "range");
 if (ranges.length >= 4) {
@@ -222,6 +226,7 @@ function resetTool() {
   pagesApi = null; pagesFiles = 0; pagesIds = [];
   if (tool.editor !== "regions") extra.replaceChildren();
   addRegion.disabled = true; clearMsg(); setNotice(""); go.disabled = true;
+  if (findBtn) { findBtn.disabled = true; findReport.replaceChildren(); findReport.className = ""; }
 }
 function editorFailed(e: any) {
   const m = e?.name === "PasswordException" ? "This file is password protected. Unlock it first with Unlock PDF." : "This PDF is damaged or incomplete, so it cannot be edited here. Try Repair PDF.";
@@ -250,7 +255,8 @@ async function showCurrent() {
   if (tool.editor === "form") { go.disabled = true; /* Until the fields load, a run would save none of them. */ await showPdf(f); const host = el("div", { style: "display:grid;gap:12px" }); extra.replaceChildren(host); params.values = {}; try { const n = await formFields(host, f, params.values); go.disabled = !n; } catch (e) { showError((e as Error).message); } return; }
   if (tool.editor === "regions" && tool.kind === "pdf") {
     const addMark = { label: (i: number) => `Add box on page ${i + 1}`, run: (i: number, s: HTMLElement) => { const b: Box = { page: i, x: 0.3, y: 0.42, w: 0.4, h: 0.08 }; boxes.push(b); const n = addBox(s, b, boxes, syncMarks); syncMarks(); n.focus(); } };
-    try { await pageMarkup(view, f, boxes, syncMarks, undefined, addMark); hint("Drag on a page, or use Add box, to mark what to remove."); } catch (e) { editorFailed(e); }
+    if (findBtn) { findBtn.disabled = true; findReport.textContent = ""; findReport.className = ""; }
+    try { await pageMarkup(view, f, boxes, syncMarks, undefined, addMark); hint("Drag on a page, use Add box, or let Lathe find personal details, to mark what to remove."); if (findBtn) findBtn.disabled = false; } catch (e) { editorFailed(e); }
     return;
   }
   if (tool.editor === "sign") { try { await signSetup(f); } catch (e) { editorFailed(e); } return; }
@@ -370,6 +376,50 @@ function showSwatches(o: Out) {
     return b;
   }));
   view.className = "view"; view.replaceChildren(row); frame = null;
+}
+
+/* Find sensitive information, for Redact PDF */
+function findPanel() {
+  const off = new Set(["date", "ip"]), chosen = new Set(KINDS.map(([k]) => k).filter((k) => !off.has(k)));
+  const checks = KINDS.map(([k, label]) => { const i = el("input", { type: "checkbox", checked: chosen.has(k) }); i.onchange = () => (i.checked ? chosen.add(k) : chosen.delete(k)); return el("label", { className: "check" }, label, i); });
+  const terms = el("textarea", { id: "find-terms", rows: 2, placeholder: "Jane Smith, 221B Baker Street", spellcheck: false });
+  const scanned = el("input", { type: "checkbox" });
+  findReport = el("div", { "aria-live": "polite" });
+  findBtn = el("button", { className: "btn alt", type: "button", textContent: "Find and mark", disabled: true });
+  findBtn.onclick = async () => {
+    const f = files[current];
+    if (!f || busy) return;
+    const words = parseTerms(terms.value);
+    if (!chosen.size && !words.length) { findReport.className = "alert"; findReport.textContent = "Choose at least one kind of information, or type something to look for."; return; }
+    busy = true; findBtn.disabled = go.disabled = true; prog.classList.add("on"); setProgress(0.02, "Searching…"); findReport.className = ""; findReport.textContent = "";
+    try {
+      const { found, unread } = await findInPdf(f, { kinds: [...chosen], terms: words, scanned: scanned.checked, onPage: (i, n) => setProgress(i / n, `Searching page ${i + 1} of ${n}`) });
+      // A new search replaces the last one's proposals. Boxes drawn by hand stay.
+      for (let i = boxes.length - 1; i >= 0; i--) if (boxes[i].found) boxes.splice(i, 1);
+      view.querySelectorAll(".box.found").forEach((n) => n.remove());
+      const sheets = view.querySelectorAll<HTMLElement>(".docpage");
+      let first: HTMLElement;
+      for (const x of found) { const b: Box = { page: x.page, x: x.x, y: x.y, w: x.w, h: x.h, found: labelOf(x.kind).replace(/s$/, "") }; boxes.push(b); if (sheets[x.page]) { const n = addBox(sheets[x.page], b, boxes, syncMarks); first ??= n; } }
+      syncMarks();
+      const counts = new Map<string, number>(); for (const x of found) counts.set(labelOf(x.kind), (counts.get(labelOf(x.kind)) ?? 0) + 1);
+      const pages = [...new Set(found.map((x) => x.page + 1))];
+      const searched = [...KINDS.filter(([k]) => chosen.has(k)).map(([, l]) => l.toLowerCase()), ...(words.length ? [`${words.length} search term${words.length === 1 ? "" : "s"}`] : [])];
+      findReport.className = "ok findreport";
+      findReport.replaceChildren(
+        el("p", { textContent: found.length ? `Marked ${found.length} area${found.length === 1 ? "" : "s"} on page${pages.length === 1 ? "" : "s"} ${pages.join(", ")}: ${[...counts].map(([l, n]) => `${l.toLowerCase()} (${n})`).join(", ")}. Check each box, remove any you want to keep, then apply.` : "Nothing matched. That does not mean the document holds none, so read every page before you share it." }),
+        el("p", { textContent: `Searched for ${searched.join(", ")}.${unread.length ? ` Not searched: page${unread.length === 1 ? "" : "s"} ${unread.join(", ")}, which ${unread.length === 1 ? "is a picture" : "are pictures"} of text. Turn on reading scanned pages to include ${unread.length === 1 ? "it" : "them"}.` : ""} Text in photos, handwriting or unusual layouts can be missed.` }),
+      );
+      say(findReport.textContent);
+      first?.scrollIntoView({ block: "center" }); first?.focus({ preventScroll: true });
+    } catch (e) { findReport.className = "alert"; findReport.textContent = (e as Error).message; }
+    busy = false; prog.classList.remove("on"); findBtn.disabled = !files.length; go.disabled = !ready();
+  };
+  return el("details", { className: "find", open: true },
+    el("summary", { textContent: "Find sensitive information" }),
+    el("div", { className: "checks" }, ...checks),
+    el("div", { className: "field" }, el("label", { htmlFor: "find-terms", textContent: "Also look for (one per line or comma)" }), terms),
+    el("label", { className: "check" }, "Read scanned pages too (downloads about 3 MB once)", scanned),
+    findBtn, findReport);
 }
 
 /* Sign */
