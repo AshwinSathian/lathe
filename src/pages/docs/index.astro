@@ -2,7 +2,7 @@
 import Base from "../../layouts/Base.astro";
 import { docPages, docSections } from "../../data/docs";
 import { AUTHOR, SITE, WEBSITE } from "../../data/site";
-const description = "Guides and reference for Lathe's private image and PDF tools: redaction, metadata, HEIC, limits, security, self-hosting and how it works.";
+const description = "Guides and reference for Lathe's private image, PDF and video tools: redaction, metadata, scanning, HEIC, limits, security, self-hosting and how it works.";
 const ld = [{ "@context": "https://schema.org", "@type": "CollectionPage", "@id": `${SITE}/docs#page`, name: "Lathe documentation", description, url: `${SITE}/docs`, isPartOf: WEBSITE, author: AUTHOR, image: `${SITE}/og/docs.png`, about: { "@id": `${SITE}/#app` }, breadcrumb: { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Lathe", item: `${SITE}/` }, { "@type": "ListItem", position: 2, name: "Docs", item: `${SITE}/docs` }] }, mainEntity: { "@type": "ItemList", itemListElement: docPages.map((d, i) => ({ "@type": "ListItem", position: i + 1, name: d.title, url: `${SITE}/docs/${d.slug}` })) } }];
 ---
 <Base title="Lathe documentation and guides" description={description} jsonld={ld} image="/og/docs.png" imageAlt="Lathe documentation: guides, privacy and reference" labels={[["Pages", String(docPages.length)], ["Also as", "Markdown and llms.txt"]]}>

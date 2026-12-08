@@ -4,7 +4,7 @@
 
 ### Does Lathe upload my files?
 
-No. Every tool runs in your browser with WebAssembly, WebGL and Web Workers, and the site has no upload endpoint. A local test runs 84 of the 86 tool pages with real models under network capture and fails on any request that carries data. CI runs 79 of them without models. You can [check it yourself](verify-privacy.md) in two minutes.
+No. Every tool runs in your browser with WebAssembly, WebGL and Web Workers, and the site has no upload endpoint. A local test runs 90 of the 92 tool pages with real models under network capture and fails on any request that carries data. CI runs 85 of them without models. You can [check it yourself](verify-privacy.md) in two minutes.
 
 ### Is it safe for a passport, contract or medical record?
 
@@ -45,6 +45,16 @@ Open [HEIC to JPG](https://lathe.ashwinsathian.com/heic-to-jpg), drop in your ph
 ### How do I remove GPS location from a photo?
 
 Use [Remove image metadata](https://lathe.ashwinsathian.com/remove-metadata). It removes EXIF, GPS, XMP, IPTC, comments and thumbnails. See the [metadata guide](guides/remove-photo-metadata.md).
+
+## Video and scanning
+
+### How do I remove the location from a video?
+
+Use [Remove video metadata](https://lathe.ashwinsathian.com/remove-video-metadata). It names and removes the recording location that iPhones and Android phones save, the phone model, the date and the GPS tracks that action cameras and drones record. Picture and sound are copied without re-encoding, so quality does not change. See the [video location guide](guides/remove-video-location.md).
+
+### Does Scan to PDF send my camera feed anywhere?
+
+No. The camera picture is read in your browser to find the page, and only the photos you keep are used, on your device. Scan to PDF is the only page in Lathe that may ask for the camera. See the [scanning guide](guides/scan-to-pdf.md).
 
 ## General
 

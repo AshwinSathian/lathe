@@ -5,7 +5,7 @@ import { siteGraph, version } from "../data/site";
 import { shelf, tools, KINDS, KIND_NAME, type Tool } from "../data/tools";
 import { GLYPHS } from "../data/glyphs";
 interface Props { title: string; description: string; jsonld?: object[]; image?: string; imageAlt?: string; modified?: string; markdown?: string; type?: "website" | "article"; app?: boolean; tool?: Tool; labels?: [string, string][]; noindex?: boolean; }
-const { title, description, jsonld = [], image = "/og.png", imageAlt = "Lathe: image and PDF tools that run in your browser", modified, markdown, type = "website", app = false, tool, labels = [["Price", "Free, with no account"], ["Files uploaded", "None. It runs in your browser"]], noindex = false } = Astro.props;
+const { title, description, jsonld = [], image = "/og.png", imageAlt = "Lathe: image, PDF and video tools that run in your browser", modified, markdown, type = "website", app = false, tool, labels = [["Price", "Free, with no account"], ["Files uploaded", "None. It runs in your browser"]], noindex = false } = Astro.props;
 const url = new URL(Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "/"), Astro.site).href;
 const og = new URL(image, Astro.site).href;
 const graph = [siteGraph, ...jsonld];

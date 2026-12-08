@@ -59,6 +59,6 @@ for (const d of docPages) jobs.push(draw(`dist/og/docs/${d.slug}.png`, { kicker:
 jobs.push(draw("dist/og/docs.png", { kicker: "Documentation", title: "Guides, privacy and every limit", sub: "How to use Lathe, how it keeps your files on your device, and where its limits are.", accent: "#3d62e0", art: right(one("steel", "docs")) }));
 jobs.push(draw("dist/og/privacy.png", { kicker: "Privacy", title: "Your files never leave your device", sub: "No upload endpoint, no analytics, no cookies. Every tool runs in your browser tab.", accent: "#c99a45", art: right(one("brass", "shield")) }));
 const fan = plate(800, 104, 170, "steel", glyph("convert", 800, 104, 170), -6) + plate(992, 160, 170, "brass", glyph("security", 992, 160, 170), 5) + plate(880, 318, 170, "steel", glyph("ai", 880, 318, 170), -2);
-jobs.push(draw("dist/og.png", { kicker: `${tools.length} free tools`, title: "Image and PDF tools that never upload", sub: "Convert, compress, edit, redact, sign and encrypt on your own device. No account.", accent: "#3d62e0", art: fan }));
+jobs.push(draw("dist/og.png", { kicker: `${tools.length} free tools`, title: "Image, PDF and video tools that never upload", sub: "Convert, compress, edit, scan and clean files on your own device. No account.", accent: "#3d62e0", art: fan }));
 await Promise.all(jobs);
 console.log(`Drew ${jobs.length} social cards.`);

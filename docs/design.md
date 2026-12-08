@@ -1,6 +1,6 @@
 # Lathe: plan
 
-Lathe is a private image and PDF workshop that runs entirely in the browser. Files never leave the tab.
+Lathe is a private image, PDF and video workshop that runs entirely in the browser. Files never leave the tab.
 
 **Intent.** A portfolio piece that pushes what a browser can do (as Wayfarer did), useful to anyone, and discoverable through search and AI answers.
 

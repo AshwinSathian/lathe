@@ -7,7 +7,7 @@
 
 # Lathe
 
-**Image and PDF tools that run entirely in your browser. Your files are never uploaded.**
+**Image, PDF and video tools that run entirely in your browser. Your files are never uploaded.**
 
 [Open Lathe](https://lathe.ashwinsathian.com) · [Documentation](https://lathe.ashwinsathian.com/docs) · [All tools](docs/tools.md) · [Verify privacy](docs/verify-privacy.md) · [Self-host](docs/self-hosting.md)
 
@@ -18,7 +18,7 @@
 
 </div>
 
-Most free PDF and image sites work by uploading your passport scan, contract or family photo to their server. Lathe does the work on your own device with WebAssembly, WebGL, WebGPU and WebCodecs. There is no account, watermark or backend.
+Most free PDF, image and video sites work by uploading your passport scan, contract or family video to their server. Lathe does the work on your own device with WebAssembly, WebGL, WebGPU and WebCodecs. There is no account, watermark or backend.
 
 <img src="docs/images/demo.webp" alt="The photo editor comparing a graded mountain scene with the original as a before and after divider moves across it" width="760">
 
