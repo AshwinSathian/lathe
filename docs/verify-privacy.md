@@ -30,7 +30,7 @@ Lathe is [open source under the MIT licence](https://github.com/AshwinSathian/la
 
 ## How the project tests this
 
-A local test runs 84 of the 86 tool pages in Chromium under network capture, using the real AI models. CI runs 79 of them without models. It fails if any request is not `GET` or `HEAD`, carries a body, or goes to a third-party address outside the pinned model files and Hugging Face's storage hosts. The other two pages export HEIC and need an HEVC encoder, so a separate test runs them under the same capture in WebKit on macOS. The test is in [`tests/network.spec.ts`](../tests/network.spec.ts).
+A local test runs 90 of the 92 tool pages in Chromium under network capture, using the real AI models. CI runs 85 of them without models. It fails if any request is not `GET` or `HEAD`, carries a body, or goes to a third-party address outside the pinned model files and Hugging Face's storage hosts. The other two pages export HEIC and need an HEVC encoder, so a separate test runs them under the same capture in WebKit on macOS. The test is in [`tests/network.spec.ts`](../tests/network.spec.ts).
 
 ## What this cannot prove
 

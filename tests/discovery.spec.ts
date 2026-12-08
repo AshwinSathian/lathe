@@ -1,7 +1,7 @@
 // Search engines and AI answers should find a useful, distinct page for each conversion.
 import { readFileSync } from "node:fs";
 import { test, expect } from "./fixture";
-import { tools } from "../src/data/tools";
+import { tools, KINDS } from "../src/data/tools";
 import { docLabels, docPages } from "../src/data/docs";
 
 const conversions = tools.filter((t) => t.run === "convert-image");
@@ -156,4 +156,17 @@ test("robots welcomes search and AI answers, and the IndexNow key is served", as
   expect(robots).toContain(`Sitemap: ${site}/sitemap-index.xml`);
   const key = readFileSync("scripts/indexnow.mjs", "utf8").match(/KEY = "([0-9a-f]{32})"/)[1];
   expect(await (await request.get(`/${key}.txt`)).text()).toBe(key);
+});
+test("the name Lathe gives itself covers every kind of tool", async ({ request }) => {
+  // A new kind of tool should not leave the title, install name and search description saying less than the app does.
+  const home = await (await request.get("/")).text();
+  const m = await (await request.get("/manifest.webmanifest")).json();
+  const names = {
+    title: home.match(/<title>([^<]*)<\/title>/)?.[1] ?? "",
+    description: home.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? "",
+    manifest: `${m.name} ${m.description}`,
+    opensearch: await (await request.get("/opensearch.xml")).text(),
+    package: JSON.parse(readFileSync("package.json", "utf8")).description,
+  };
+  for (const k of KINDS) for (const [where, s] of Object.entries(names)) expect(s, `${where} names ${k}`).toMatch(new RegExp(`\\b${k}`, "i"));
 });

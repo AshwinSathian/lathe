@@ -4,6 +4,14 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-08
+
+### Changed
+
+- The site title, link previews, install name and description, address-bar search, package description and structured data now say Lathe works on video as well as images and PDFs, and mention document scanning. The installed app gains a Scan to PDF shortcut
+- The FAQ answers how to remove the location from a video and whether Scan to PDF sends the camera picture anywhere. The privacy test counts in the FAQ and the verification guide now match the 92 tool pages
+- A test fails if a new kind of tool is added without the title, install name and search descriptions naming it
+
 ## [1.2.0] - 2026-12-08
 
 ### Added
@@ -242,6 +250,7 @@ First public release, with 60 tools and 22 preset format conversions.
 - Markdown links accept only web and mail addresses
 - Files are stored for a tool handoff only when you choose the next tool
 
+[1.2.1]: https://github.com/AshwinSathian/lathe/releases/tag/v1.2.1
 [1.2.0]: https://github.com/AshwinSathian/lathe/releases/tag/v1.2.0
 [1.1.0]: https://github.com/AshwinSathian/lathe/releases/tag/v1.1.0
 [1.0.0]: https://github.com/AshwinSathian/lathe/releases/tag/v1.0.0

@@ -35,4 +35,4 @@ If an answer is wrong, fix the page that should state that fact.
 
 ## Places worth listing Lathe
 
-Submit it yourself, with the same one-line description: "Free, open-source image and PDF tools that run entirely in your browser." Good fits are AlternativeTo, Awesome Self-Hosted, Product Hunt and Hacker News (Show HN). Do not post fake reviews or ask for them.
+Submit it yourself, with the same one-line description: "Free, open-source image, PDF and video tools that run entirely in your browser." Good fits are AlternativeTo, Awesome Self-Hosted, Product Hunt and Hacker News (Show HN). Do not post fake reviews or ask for them.

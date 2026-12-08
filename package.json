@@ -1,8 +1,8 @@
 {
   "name": "lathe",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
-  "description": "Image and PDF tools that run entirely in your browser. HEIC, AVIF, redaction, encryption, OCR and on-device AI, with no uploads.",
+  "description": "Image, PDF and video tools that run entirely in your browser. HEIC, AVIF, document scanning, redaction, metadata removal, encryption, OCR and on-device AI, with no uploads.",
   "license": "MIT",
   "author": "Ashwin Sathian",
   "homepage": "https://lathe.ashwinsathian.com",
@@ -16,6 +16,9 @@
   "keywords": [
     "pdf",
     "image",
+    "video",
+    "document-scanner",
+    "metadata",
     "heic",
     "avif",
     "webassembly",

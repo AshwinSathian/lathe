@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Lathe: image and PDF tools",
+  "name": "Lathe: image, PDF and video tools",
   "short_name": "Lathe",
-  "description": "Convert, compress, edit, redact, sign and encrypt images and PDFs on your own device. Files are never uploaded.",
+  "description": "Convert, compress, edit, redact and encrypt images, PDFs and video, and scan documents with your camera, on your own device. Files are never uploaded.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -60,6 +60,11 @@
       "name": "Remove background",
       "url": "/remove-background",
       "description": "Cut out a subject on your device"
+    },
+    {
+      "name": "Scan to PDF",
+      "url": "/scan-to-pdf",
+      "description": "Scan pages with your camera"
     }
   ],
   "screenshots": [

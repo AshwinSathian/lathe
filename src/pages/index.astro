@@ -3,8 +3,8 @@ import Base from "../layouts/Base.astro";
 import { tools, shelf, KINDS, KIND_NAME } from "../data/tools";
 import { APP, SITE, WEBSITE } from "../data/site";
 const n = tools.length;
-const title = "Lathe: free image and PDF tools that never upload your files";
-const description = `${n} free tools to convert, compress, edit and secure images and PDFs, including HEIC, AVIF and AI background removal. Everything runs in your browser.`;
+const title = "Lathe: free image, PDF and video tools that never upload your files";
+const description = `${n} free tools for images, PDFs and video: convert, compress, edit, scan documents and remove hidden data. Everything runs in your browser.`;
 // The app itself is in the shared graph. This page adds what it holds: every tool, in the order the library shows them.
 const listed = (["image", "pdf"] as const).flatMap((k) => shelf(k).flatMap((g) => g.items));
 const ld = [
@@ -23,7 +23,7 @@ const short = (s: string) => s.split(/(?<=\.)\s/)[0].replace(/\.$/, "");
       </div>
       <label class="spindle" id="spindle">
         <canvas aria-hidden="true"></canvas>
-        <span class="vh">Choose images, PDFs or documents</span>
+        <span class="vh">Choose images, PDFs, documents or videos</span>
         <input id="home-input" type="file" multiple accept="image/*,application/pdf,video/*,.heic,.heif,.avif,.jxl,.tif,.tiff,.bmp,.ico,.svg,.pdf,.docx,.xlsx,.csv,.tsv,.mp4,.m4v,.mov,.mkv,.webm" />
       </label>
       <div class="dropline">
