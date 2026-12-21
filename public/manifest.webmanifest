@@ -6,11 +6,12 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
   "launch_handler": {
     "client_mode": "navigate-existing"
   },
-  "background_color": "#0b111d",
-  "theme_color": "#0b111d",
+  "background_color": "#0d131f",
+  "theme_color": "#0d131f",
   "categories": [
     "productivity",
     "utilities",

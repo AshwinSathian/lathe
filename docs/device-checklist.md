@@ -4,6 +4,16 @@ Automated tests ran in Chromium and WebKit mobile emulation. None of the items b
 
 Use test documents only.
 
+## Application window (1.3)
+
+- [ ] Installed on a Chromium desktop: the toolbar is the title bar, its empty parts drag the window and its buttons still click. No search text or footer, and the window never scrolls.
+- [ ] macOS Safari, Add to Dock: a plain window with the toolbar under the system title bar.
+- [ ] iPhone Home Screen app and Android installed app: the toolbar clears the status bar, the action button clears the home indicator, and there is no rubber-band on the window.
+- [ ] iPhone Safari tab: the toolbar tint matches the page; a swipe back lands on a painted page.
+- [ ] Load a photo in Photo editor, open Crop image from the switcher: the photo is there.
+- [ ] Share a result from a phone to Files or Photos.
+- [ ] The info button on a tool opens the tool's notes, and **Done** closes them.
+
 ## Both phones
 
 - [ ] Open the home page. It scrolls smoothly and the animation does not stutter.

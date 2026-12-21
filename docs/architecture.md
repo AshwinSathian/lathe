@@ -56,3 +56,7 @@ Shipping an HEVC encoder would bring in x265's GPL licence and HEVC patent quest
 | Upscaling | Swin2SR x2, 54 MB | Swin2SR x2 quantised, 22 MB |
 
 Hugging Face model files are pinned to a commit and a SHA-256 in [`src/engine/pins.json`](../src/engine/pins.json). The page fetches each one and the engine worker verifies it, because the worker's CSP allows no third-party host. Cached copies are verified on every read. OCR data and the face model are verified at build. The ONNX Runtime binary is 26 MB, over Cloudflare's 25 MiB limit per file, so it loads from jsDelivr with a subresource integrity check. Its small loader and all OCR language data are served from this site.
+
+## The window
+
+Each page is static HTML. `src/layouts/Base.astro` renders the window (toolbar, sidebar, `main`). Inside `main` the tool fills the first screen, and the page's guide, questions and links follow below it, so `main` scrolls and the page text stays in the HTML for search engines. `src/app/shell.ts` runs the finder, the sidebar, the status popover and the install offer; `src/app/workbench.ts` runs the tool. Moving to another tool is a normal navigation: the browser prerenders it on hover and the view transition holds the old frame until the new one paints. When files are open, `workbench.ts` seals them into the hand-off store before the navigation, and the next tool opens them.

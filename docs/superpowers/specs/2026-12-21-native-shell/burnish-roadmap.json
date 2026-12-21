@@ -1,0 +1,2047 @@
+{
+ "generated": "2026-12-21T15:28:16.443Z",
+ "profile": {
+  "purpose": "Lathe is a free, open-source set of 92 image, PDF and video tools that run entirely in the browser on the person's own device; files are never uploaded. A static multi-page site that is also an installable PWA.",
+  "audience": "General public arriving from search for one task, plus repeat users who install the PWA; occasional to weekly use.",
+  "frequency": "weekly",
+  "register": "balanced",
+  "platforms": [
+   "web"
+  ],
+  "input": [
+   "pointer",
+   "touch",
+   "keyboard"
+  ],
+  "traits": [
+   "mutations",
+   "ai",
+   "pwa",
+   "long-content"
+  ],
+  "core_verbs": [
+   {
+    "verb": "drop a file and get a processed file back (run a tool on the bench: stage, settings panel, download)",
+    "surface": "s128"
+   },
+   {
+    "verb": "pick the right tool for a file (home workbench drop zone, routing chips, command palette)",
+    "surface": "s38"
+   }
+  ],
+  "motion_character": "quick and mechanical; one flourish, the WebGL lathe spindle on home, already spent",
+  "declined": []
+ },
+ "house_rules": [
+  {
+   "topic": "navigation and state",
+   "rule": "A Lathe work screen is a window, not a document: with a file loaded, the bench fills the viewport and only the rail, the panel and the stage move inside it. Text written for search stays in the page but below or behind the bench, never between the person and the action.",
+   "from": [
+    "p17",
+    "p25",
+    "p1",
+    "p6",
+    "p5"
+   ]
+  },
+  {
+   "topic": "navigation and state",
+   "rule": "On a phone the bottom edge belongs to the current tool's action and result. No tab bar or other navigation is placed there; Lathe has one top-level place, the workbench.",
+   "from": [
+    "p18",
+    "p12",
+    "p3",
+    "r59"
+   ]
+  },
+  {
+   "topic": "navigation and state",
+   "rule": "A file the person has opened stays with them: across tools, across Back, and out to the system through Save, Share and incoming shares. Typed text is never carried or stored.",
+   "from": [
+    "p24",
+    "p19",
+    "p20",
+    "p29",
+    "p26",
+    "p8"
+   ]
+  },
+  {
+   "topic": "motion",
+   "rule": "Switching between tools is instant. Motion is kept for entering a tool from the workbench (the plate) and for a result arriving (the divider sweep); the palette opens without a transition when summoned by keyboard.",
+   "from": [
+    "p10",
+    "p9",
+    "r45",
+    "r50",
+    "r44"
+   ]
+  },
+  {
+   "topic": "emphasis",
+   "rule": "Lathe has one flourish, the spindle on the workbench. Nothing else glows, tilts or bursts; the tool screens stay quiet.",
+   "from": [
+    "r46",
+    "r42",
+    "r54"
+   ]
+  },
+  {
+   "topic": "feedback and messages",
+   "rule": "Messages appear inline beside what they concern, in the panel, the tray or the list; Lathe adds no toast region. A control that cannot act yet does the next useful thing or says what is missing.",
+   "from": [
+    "p7",
+    "p8",
+    "p15",
+    "p30"
+   ]
+  },
+  {
+   "topic": "forms",
+   "rule": "A setting with two to four options shows them all at once; longer lists use a select, native on phones. Settings apply and are remembered as they change; only producing a file is an explicit step.",
+   "from": [
+    "p4",
+    "p13"
+   ]
+  },
+  {
+   "topic": "lists and data",
+   "rule": "Finding a tool forgives the query: near-misses and everyday words reach the tool, and an empty result always says so and offers the nearest tools.",
+   "from": [
+    "p16",
+    "p15",
+    "p30"
+   ]
+  },
+  {
+   "topic": "loading",
+   "rule": "Waits under a second show nothing new; longer jobs keep the determinate meter with Cancel, and report completion in the tab title when the person has looked away. No skeletons: Lathe's pages are static.",
+   "from": [
+    "p27",
+    "r44",
+    "r51",
+    "r52",
+    "r43"
+   ]
+  },
+  {
+   "topic": "keyboard",
+   "rule": "Every shortcut is shown on the control it triggers, with the label for the person's platform, and hidden on touch layouts. Hover effects exist only where there is a hovering pointer.",
+   "from": [
+    "p23",
+    "p2",
+    "p21"
+   ]
+  },
+  {
+   "topic": "navigation and state",
+   "rule": "Install and system integration are offered, not pushed: the install line appears only to someone who has already come back, and platform features (title bar overlay, save dialog, share sheet, share target) are added only with the plain web behaviour left intact beneath them.",
+   "from": [
+    "p28",
+    "p21",
+    "p19",
+    "p20",
+    "p29"
+   ]
+  }
+ ],
+ "summary": "Lathe already does much of what the catalogue asks: cross-document transitions, prerendering on intent, a keyboard palette with recents, remembered settings, undo in the page organiser, offline status, reduced-motion handling and a single restrained flourish all measured present. What makes it read as a website is structural, not cosmetic. Tool pages and home are long scrolling documents (1792px and 5187px tall at 1440x900; 2205px and 7560px on a phone) where the four peers opened are one viewport tall; on a phone the action button sits at the bottom edge of the first screen and the Download link lands off screen after a run; results leave only as browser downloads; and the installable app is never offered and ignores the safe areas it asked for. The roadmap starts with the shell (fixed bench window, phone action bar and settings sheet, safe areas, instant tool switches), then the file flow (system save and share, carrying the open file between tools, share target), then home as a launcher, then smaller fixes to search, selects and keyboard hints. Nothing proposed adds a new flourish or a UI framework, and every tool page stays a separate static document. Fix first, outside the roadmap: on Windows and Linux every keyboard hint on the page, including Esc, the arrows, Enter and /, is overwritten with \"Ctrl K\" (src/app/shell.ts:53).",
+ "rows": [
+  {
+   "pattern": "layout.safe-areas",
+   "verdict": "adopt",
+   "surface": "s0",
+   "at": "src/styles/global.css:41",
+   "form": "bar-inset",
+   "because": "Lathe's Base.astro sets viewport-fit=cover and the manifest installs it standalone, yet global.css contains no env(safe-area-inset-*) at all, so on a notched phone in landscape or installed, the sticky bar, the rail drawer and any bottom bar sit under the notch and the home indicator.",
+   "why_here": [
+    "p.platforms",
+    "p.traits"
+   ],
+   "values_from": [
+    "--bar"
+   ],
+   "cost": {
+    "a11y": "2.5.8 targets stay clear of system gestures",
+    "effort": "S",
+    "risk": "low"
+   },
+   "depends_on": [],
+   "verify": "Installed on an iPhone, landscape and portrait: the bar's controls and the bottom-most control clear the notch and the home indicator.",
+   "tier": "foundation",
+   "grade": "V",
+   "motion": "none",
+   "asserted": false,
+   "id": "p3",
+   "step": "foundation",
+   "redteam": {
+    "proposal": "p3",
+    "any_product": "Cites viewport-fit=cover in Lathe's Base.astro against zero env() uses in its CSS.",
+    "subtraction": "Dropping viewport-fit=cover would letterbox the installed app instead; insets are the smaller change.",
+    "cost": "None beyond testing on a notched device.",
+    "conflict": "None; p18 and p12 depend on it.",
+    "native": "env() insets are the platform mechanism.",
+    "kit_trend": "No motion form and nothing on the trend list.",
+    "outcome": "keep"
+   },
+   "refute": {
+    "verdict": "stands",
+    "because": "Base.astro:21 sets viewport-fit=cover but no env(safe-area-inset-*) exists in the source, so the sticky bar and fixed rail drawer can sit under the notch today."
+   },
+   "kind": "product",
+   "ids": [
+    "p3"
+   ],
+   "locations": [
+    {
+     "surface": "s0",
+     "where": "product · src/styles/global.css:41",
+     "file": "src/styles/global.css:41"
+    }
+   ],
+   "build": "Add `viewport-fit=cover` only together with the insets, and test standalone PWA mode, where the insets differ from the browser tab.",
+   "support": null
+  },
+  {
+   "pattern": "layout.input-capability-queries",
+   "verdict": "adopt",
+   "surface": "s0",
+   "at": "src/styles/global.css:149",
+   "form": "gated-hover",
+   "because": "Lathe has 19 hover rules and none is inside a hover media query, and a pointermove listener paints a light on tiles and the bay; on a phone, where the owner wants it to feel native, a tapped tile keeps its lifted hover state until the next tap.",
+   "why_here": [
+    "s0.hover_gated",
+    "s0.hover_rules",
+    "p.input"
+   ],
+   "values_from": [],
+   "cost": {
+    "a11y": "none; focus-visible styles stay outside the query",
+    "effort": "S",
+    "risk": "low"
+   },
+   "depends_on": [],
+   "verify": "On a touch device tap a tile and return with Back: no tile shows the hover lift.",
+   "tier": "foundation",
+   "grade": "V",
+   "motion": "none",
+   "asserted": false,
+   "id": "p2",
+   "step": "foundation",
+   "redteam": {
+    "proposal": "p2",
+    "any_product": "Cites Lathe's 19 ungated hover rules and its pointer-follow light.",
+    "subtraction": "Deleting the tile lift entirely would also fix it, but desktop pointer users lose the affordance.",
+    "cost": "No accessibility cost; focus styles stay outside the query.",
+    "conflict": "None.",
+    "native": "The hover media query is the native mechanism.",
+    "kit_trend": "No motion form and nothing on the trend list.",
+    "outcome": "keep"
+   },
+   "refute": {
+    "verdict": "stands",
+    "because": "global.css has 19 :hover rules and no (hover: hover) query anywhere; the only capability query is one (pointer: coarse) block for box handles."
+   },
+   "kind": "product",
+   "ids": [
+    "p2"
+   ],
+   "locations": [
+    {
+     "surface": "s0",
+     "where": "product · src/styles/global.css:149",
+     "file": "src/styles/global.css:149"
+    }
+   ],
+   "build": "Move hover rules into the query. Replace the default tap highlight (`-webkit-tap-highlight-color: transparent`) only together with a designed `:active` state (Rauno).",
+   "support": null
+  },
+  {
+   "pattern": "scroll.contain-inner",
+   "verdict": "adopt",
+   "surface": "s134",
+   "form": "contain",
+   "because": "Lathe's settings panel has its own scrolling controls region (eleven sliders on the photo editor) that measured uncontained, so reaching its end scrolls the whole tool page and carries the stage away mid-adjustment.",
+   "why_here": [
+    "s134.contained",
+    "p.input",
+    "p.platforms"
+   ],
+   "values_from": [],
+   "cost": {
+    "a11y": "none",
+    "effort": "S",
+    "risk": "low"
+   },
+   "depends_on": [],
+   "verify": "On adjust-image scroll the controls to the last slider and keep scrolling: the stage stays put.",
+   "tier": "foundation",
+   "grade": "V",
+   "motion": "none",
+   "asserted": false,
+   "id": "p6",
+   "step": "foundation",
+   "redteam": {
+    "proposal": "p6",
+    "any_product": "Cites the eleven-slider controls region of Lathe's photo editor.",
+    "subtraction": "p17 removes the page scroll behind it on desktop, but the containment is still needed inside the fixed window and the phone sheet.",
+    "cost": "One declaration.",
+    "conflict": "None; p17 and p12 rely on it.",
+    "native": "overscroll-behavior is the native control.",
+    "kit_trend": "No motion form and nothing on the trend list.",
+    "outcome": "keep"
+   },
+   "refute": {
+    "verdict": "stands",
+    "because": ".panel > .controls (global.css:219) is an inner scroller beside the stage with no containment, and it is a control pane, not a reading block."
+   },
+   "kind": "scroller",
+   "ids": [
+    "p6",
+    "p5"
+   ],
+   "locations": [
+    {
+     "surface": "s134",
+     "where": "u2 #panel > div:nth-of-type(3) · src/app/editors.ts:88",
+     "file": "src/app/editors.ts:88"
+    },
+    {
+     "surface": "s61",
+     "where": "u1 #palette-list · src/layouts/Base.astro:66",
+     "file": "src/layouts/Base.astro:66"
+    }
+   ],
+   "also": [
+    {
+     "id": "p5",
+     "surface": "s61",
+     "because": "Lathe's palette list scrolls up to 30 results inside a modal dialog and measured uncontained, so a wheel or swipe past its end moves the page behind the palette.",
+     "verify": "Open the palette on home, scroll the list past its end: the library behind does not move."
+    }
+   ],
+   "build": "`.dialog-body, .drawer-content, .chat-log, [role=listbox] { overscroll-behavior: contain }`. For a modal whose body should not scroll at all, an element with `overflow: hidden` counts as always at its boundary, so `contain` there blocks chaining (MDN). Do not reach for `body { overflow: hidden }` scroll locks where `contain` on the dialog suffices; those shift the layout when the scrollbar disappears.",
+   "support": "limited per webstatus (Chrome 144, Firefox 150, no Safari entry) and MDN, checked 2026-12-20 on webstatus.dev; the basic `contain` value has shipped far longer and the limited status likely reflects a newer sub-feature in the group (research/02 marks this unresolved); fallback: none needed, browsers without it simply chain."
+  },
+  {
+   "pattern": "nav.cross-document-transitions",
+   "verdict": "adapt",
+   "surface": "s0",
+   "at": "src/styles/global.css:310",
+   "form": "instant",
+   "because": "Lathe already runs a cross-document transition on every navigation: the old page fades out over 140 ms, the new one fades and rises over 220 ms, and the tool plate travels for 520 ms. Switching tool from the rail is the constant path for a repeat user, and there the fade and rise make each switch read as a web page loading instead of a pane changing.",
+   "adapted": "Tool-to-tool navigation (rail, palette, related links) swaps with no root animation while the bar and rail keep their view-transition names so they hold still. The plate morph stays only for home tile to tool and back, which is entering a tool, not switching.",
+   "why_here": [
+    "p.frequency",
+    "s0.reduced_motion",
+    "s0.motion_tokens"
+   ],
+   "values_from": [
+    "--ease",
+    "--spring"
+   ],
+   "cost": {
+    "a11y": "2.3.3 already honoured: reduced motion turns navigation transitions off (global.css:351)",
+    "effort": "S",
+    "risk": "needs a way to tell tool-to-tool from home-to-tool (view-transition types set in pageswap/pagereveal, or a class on the root)"
+   },
+   "depends_on": [],
+   "verify": "From compress-image click Resize image in the rail: bar and rail do not flicker and the bench content changes with no fade; from home click a tile: the plate still travels to the page head.",
+   "tier": "feel",
+   "grade": "V",
+   "motion": "none",
+   "asserted": false,
+   "id": "p10",
+   "step": "feel",
+   "redteam": {
+    "proposal": "p10",
+    "any_product": "Quotes Lathe's own 140, 220 and 520 ms navigation timings.",
+    "subtraction": "It is a removal: the root animation goes for tool-to-tool switches.",
+    "cost": "None; reduced motion already disables it.",
+    "conflict": "p17 makes the bar and rail persistent chrome, which this needs.",
+    "native": "Cross-document view transitions are the platform feature; only their scope narrows.",
+    "kit_trend": "Removes motion from the constant path.",
+    "outcome": "keep"
+   },
+   "refute": {
+    "verdict": "stands",
+    "because": "global.css:311-313 crossfades root on every navigation including rail tool-to-tool hops, which the Avoid (tools navigated many times a session) says should not animate; bar and rail names already exist."
+   },
+   "kind": "product",
+   "ids": [
+    "p10"
+   ],
+   "locations": [
+    {
+     "surface": "s0",
+     "where": "product · src/styles/global.css:310",
+     "file": "src/styles/global.css:310"
+    }
+   ],
+   "build": "`@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }` on both pages; `view-transition-name` on header and navigation; duration under 300 ms (Emil) up to 0.4 s (Chrome's page-slide example), or the app's page token; keep both pages' first render light so the snapshot is quick.",
+   "support": "cross-document-view-transitions Baseline newly available 2026-12-08 (Chrome 2024-06-11, Safari 2024-12-11, Firefox 2026-12-08), checked 2026-12-20 on webstatus.dev; fallback: browsers without it navigate normally."
+  },
+  {
+   "pattern": "surface.scrollability-hints",
+   "verdict": "adopt",
+   "surface": "s134",
+   "form": "edge-shadow",
+   "because": "On Lathe's photo editor at 1440x900 the controls region scrolls inside the panel and the last control, Format, is cut off mid-label directly above the Save photo button with nothing showing that more lies below.",
+   "why_here": [
+    "s134.contained",
+    "p.input"
+   ],
+   "values_from": [
+    "--shadow",
+    "--hair"
+   ],
+   "cost": {
+    "a11y": "decorative only; must not cover the focused control (2.4.11)",
+    "effort": "S",
+    "risk": "low"
+   },
+   "depends_on": [],
+   "verify": "On adjust-image at 1440x900 a shadow shows at the bottom of the controls until Format is scrolled into view, then disappears.",
+   "tier": "feel",
+   "grade": "V",
+   "motion": "micro",
+   "asserted": false,
+   "id": "p13",
+   "step": "feel",
+   "redteam": {
+    "proposal": "p13",
+    "any_product": "Cites the Format control cut off above Save photo on Lathe's photo editor at 1440x900.",
+    "subtraction": "Letting the panel grow would remove the inner scroll, but the fixed window in p17 needs it.",
+    "cost": "Decorative; must not cover the focused control.",
+    "conflict": "None.",
+    "native": "Scrollbars are hidden until scroll on macOS, so the platform gives no hint.",
+    "kit_trend": "One micro form on an occasional surface; not a glow.",
+    "outcome": "keep"
+   },
+   "refute": {
+    "verdict": "stands",
+    "because": "The desktop controls scroller has no mask or shadow in global.css, and the edge-shadow form is the one the Avoid prescribes for forms."
+   },
+   "kind": "scroller",
+   "ids": [
+    "p13"
+   ],
+   "locations": [
+    {
+     "surface": "s134",
+     "where": "u2 #panel > div:nth-of-type(3) · src/app/editors.ts:88",
+     "file": "src/app/editors.ts:88"
+    }
+   ],
+   "build": "Keep the scrollbar visible where the platform shows one; the hint adds to it.",
+   "support": "container scroll-state queries limited (Chrome 144); scroll-driven animations newly available 2026-10-27; checked 2026-12-20 on webstatus.dev; fallback: `background-attachment: local` cover gradients for scrollers with a solid background, or no hint when the scrollbar is visible (Chrome's guide)."
+  },
+  {
+   "pattern": "feedback.disabled-says-why",
+   "verdict": "adapt",
+   "surface": "s82",
+   "form": "explain-on-press",
+   "because": "On every Lathe tool the action button is greyed out until a file is on the stage, and on a phone it sits a full screen below the drop area, so a person who scrolls to it finds a dead button with nothing saying a file is needed.",
+   "adapted": "Instead of a message, pressing the not-ready button opens the file picker (the same input the stage uses); the button stays focusable with aria-disabled and its accessible description says 'Add a file first'.",
+   "why_here": [
+    "p.input",
+    "p.traits"
+   ],
+   "values_from": [],
+   "cost": {
+    "a11y": "4.1.2 name, role, state via aria-disabled and aria-describedby",
+    "effort": "S",
+    "risk": "tools that take typed text instead of a file (noInput) keep today's behaviour"
+   },
+   "depends_on": [],
+   "verify": "On compress-image with no file, tap the action button: the file picker opens; a screen reader reads 'Add a file first'.",
+   "tier": "feel",
+   "grade": "C",
+   "motion": "none",
+   "asserted": false,
+   "id": "p7",
+   "step": "feel",
+   "redteam": {
+    "proposal": "p7",
+    "any_product": "Describes Lathe's greyed action button and where it sits on a phone.",
+    "subtraction": "Hiding the action until a file is loaded would remove the dead button but makes the panel jump; opening the picker is steadier.",
+    "cost": "aria-disabled plus description; text-input tools keep today's behaviour.",
+    "conflict": "Sits inside p18's bar on phones; same control, no fight.",
+    "native": "A native disabled button cannot be pressed or focused, which is the problem.",
+    "kit_trend": "No motion form and nothing on the trend list.",
+    "outcome": "keep"
+   },
+   "refute": {
+    "verdict": "unsure",
+    "because": "The button is natively disabled with no reason (workbench.ts:85), but the empty stage already states the cause, sign-pdf is blocked for a different reason (no placement), and a button labelled 'Save photo' that opens a file picker does something other than its label."
+   },
+   "kind": "button",
+   "ids": [
+    "p7"
+   ],
+   "locations": [
+    {
+     "surface": "s82",
+     "where": "u2 #panel > button · src/app/editors.ts:88",
+     "file": "src/app/editors.ts:88"
+    }
+   ],
+   "build": "Replace `disabled` with `aria-disabled=\"true\"`, cancel activation in the handler, style `[aria-disabled=\"true\"]` with the app's disabled token at contrast that still reads. Point `aria-describedby` at the reason. Write the reason as what unblocks it, not as a refusal.",
+   "support": null
+  },
+  {
+   "pattern": "list.remove-collapse-undo",
+   "verdict": "adapt",
+   "surface": "s470",
+   "form": "undo-in-slot",
+   "because": "Lathe's page organiser already offers 'Undo delete', but the file tray under the stage does not: × drops the file at once, and getting it back means finding it on disk again and, on Scan to PDF, redoing its corners and turns.",
+   "adapted": "No toast region is added. An Undo chip takes the removed file's place in the tray until the next action or run, the same way the organiser's Undo delete button already works.",
+   "why_here": [
+    "p.frequency"
+   ],
+   "values_from": [
+    "--ease"
+   ],
+   "cost": {
+    "a11y": "4.1.3 announce 'removed, Undo available' through the existing status region; focus moves to Undo",
+    "effort": "S",
+    "risk": "the removed file's bytes stay in memory until Undo is dismissed"
+   },
+   "depends_on": [],
+   "verify": "On merge-pdf add three files, remove the second, press Undo: it returns in second place with its settings.",
+   "tier": "feel",
+   "grade": "S",
+   "motion": "none",
+   "asserted": false,
+   "id": "p8",
+   "step": "feel",
+   "redteam": {
+    "proposal": "p8",
+    "any_product": "Contrasts Lathe's page organiser, which has Undo delete, with its file tray, which does not.",
+    "subtraction": "Removing the × is not an option for batches.",
+    "cost": "Status announcement and focus to Undo; removed bytes stay in memory briefly.",
+    "conflict": "None.",
+    "native": "No platform undo for this.",
+    "kit_trend": "No motion form and nothing on the trend list.",
+    "outcome": "keep"
+   },
+   "refute": {
+    "verdict": "stands",
+    "because": "Tray removal (workbench.ts:180) splices the file instantly with no way back, while the page organiser already has Undo delete (editors.ts:156) to reuse."
+   },
+   "kind": "list",
+   "ids": [
+    "p8"
+   ],
+   "locations": [
+    {
+     "surface": "s470",
+     "where": "src/app/workbench.ts:180",
+     "file": "src/app/workbench.ts:180"
+    }
+   ],
+   "build": "Animate the leaving row with `grid-template-rows: 1fr → 0fr` on a wrapper (grid animation, Baseline widely available) or the Web Animations API on measured height; duration 150 ms (MWG swipe-to-remove under reduced motion) to 300 ms (MWG swipe-to-remove default; the owner's recording shows 200 ms for the last-row collapse). Remove from the DOM on `finish`, not on a timer. Keep the removed item and its index; Undo re-inserts at that index and plays the same animation reversed. Under `prefers-reduced-motion: reduce` drop the height animation and keep the Undo. Use the app's own duration and easing tokens where they exist.",
+   "support": null
+  },
+  {
+   "pattern": "motion.top-layer-enter-exit",
+   "verdict": "adapt",
+   "surface": "s77",
+   "form": "instant",
+   "because": "Lathe's palette already fades and scales in with @starting-style over 220 ms, including when it is opened with Cmd/Ctrl+K; a keyboard-opened finder that a weekly user hits to switch tools should be there on the keystroke.",
+   "adapted": "Keep the existing 220 ms entrance for the pointer route (the Find a tool button); when the open comes from the keyboard shortcut, open and close with no transition.",
+   "why_here": [
+    "p.frequency"
+   ],
+   "values_from": [
+    "--ease"
+   ],
+   "cost": {
+    "a11y": "none",
+    "effort": "S",
+    "risk": "low"
+   },
+   "depends_on": [],
+   "verify": "Press Cmd/Ctrl+K: the palette is fully drawn in the next frame and typed characters are never dropped; clicking Find a tool still eases in.",
+   "tier": "feel",
+   "grade": "V",
+   "motion": "none",
+   "asserted": false,
+   "id": "p9",
+   "step": "feel",
+   "redteam": {
+    "proposal": "p9",
+    "any_product": "Cites the 220 ms @starting-style entrance on Lathe's palette and its Cmd/Ctrl+K route.",
+    "subtraction": "It is itself a removal: the transition is dropped on the keyboard path.",
+    "cost": "None.",
+    "conflict": "None.",
+    "native": "Dialogs open instantly by default; this returns to the default for one route.",
+    "kit_trend": "Removes motion; lowers the kit count.",
+    "outcome": "keep"
+   },
+   "refute": {
+    "verdict": "stands",
+    "because": "The palette always runs the .22s translate/scale (global.css:345) however it was opened, and the pattern's own Avoid asks for instant on the keyboard route."
+   },
+   "kind": "dialog",
+   "ids": [
+    "p9"
+   ],
+   "locations": [
+    {
+     "surface": "s77",
+     "where": "u1 dialog · src/layouts/Base.astro:45",
+     "file": "src/layouts/Base.astro:45"
+    }
+   ],
+   "build": "`dialog { opacity: 0; scale: .96; transition: opacity var(--dur) var(--ease-out), scale var(--dur) var(--ease-out), display var(--dur) allow-discrete, overlay var(--dur) allow-discrete } dialog[open] { opacity: 1; scale: 1 } @starting-style { dialog[open] { opacity: 0; scale: .96 } }`, and the same for `::backdrop` with its color. Duration 200 to 300 ms for modals (NN/g) with the MWG guide at 0.3 s; start scale 0.93 (Emil, never from 0) to 0.97 (Emil's tooltip). Use `:popover-open` for popovers. Exit shorter than entry (see motion.softer-exits). Use the app's own tokens.",
+   "support": "@starting-style newly available since 2024-08-06; overlay limited (Chromium 117 only), checked 2026-12-20 on webstatus.dev; fallback: entry animates everywhere, exit is instant outside Chromium."
+  },
+  {
+   "pattern": "shell.app-window",
+   "verdict": "adapt",
+   "surface": "s0",
+   "at": "src/pages/[tool].astro:34",
+   "form": "window-then-page",
+   "because": "A Lathe tool page is a document with a tool at the top: with a file loaded, compress-image is 1792px tall in a 900px window and 2205px tall on a 390x844 phone, and the bench scrolls away to an 'at a glance' table, a how-to and an FAQ. Squoosh, tldraw, the Photopea app and iLovePDF's tool page all measured exactly one viewport tall. That page scroll is the main reason the product reads as a website.",
+   "adapted": "Both forms, chosen by context. In a browser tab the first viewport is the fixed bench (bar, rail, stage, panel; only rail and panel scroll) and the article stays in the document below it, reached by one labelled 'About this tool' control, because the tool pages are search landing pages and their text must stay. In the installed window (display-mode: standalone) the article and footer leave the layout and open from an Info control instead.",
+   "why_here": [
+    "p.core_verbs",
+    "p.traits",
+    "p.platforms",
+    "l1",
+    "l6",
+    "l8"
+   ],
+   "values_from": [
+    "--bar",
+    "--page"
+   ],
+   "cost": {
+    "a11y": "1.4.10 the panes must reflow at 320px and 400% zoom (fall back to the stacked document when the viewport is too short); 2.4.11 focus not hidden; skip link still reaches main",
+    "effort": "L",
+    "risk": "short viewports and tools with tall on-stage editors; the article must stay crawlable and visible in the tab form"
+   },
+   "depends_on": [
+    "layout.container-queries",
+    "scroll.contain-inner"
+   ],
+   "verify": "With a file loaded on compress-image at 1440x900, wheel over the stage: the bench does not move and the action stays in view; 'About this tool' brings up the article. Installed, document scrollHeight equals innerHeight.",
+   "tier": "flow",
+   "grade": "V",
+   "motion": "none",
+   "asserted": false,
+   "id": "p17",
+   "step": "flow",
+   "redteam": {
+    "proposal": "p17",
+    "any_product": "Gives Lathe's measured page heights and four peers measured at one viewport.",
+    "subtraction": "Deleting the article would be the pure subtraction, but the tool pages are search landing pages; in the installed window it is removed from the layout.",
+    "cost": "Reflow at 320px and 400% zoom needs a stacked fallback; focus not obscured; largest effort in the list.",
+    "conflict": "p11, p12, p18 and p22 are built inside it; none fights it.",
+    "native": "The platform default is a scrolling document, which is the complaint.",
+    "kit_trend": "No motion form and nothing on the trend list.",
+    "outcome": "keep"
+   },
+   "refute": {
+    "verdict": "stands",
+    "because": "Tool pages are ordinary scrolling documents (the panel is merely sticky), and the adaptation keeps the article reachable in the tab, which answers the Avoid."
+   },
+   "kind": "product",
+   "ids": [
+    "p17"
+   ],
+   "locations": [
+    {
+     "surface": "s0",
+     "where": "product · src/pages/[tool].astro:34",
+     "file": "src/pages/[tool].astro:34"
+    }
+   ],
+   "build": "Grid on the page shell with rows auto / minmax(0,1fr) and height 100dvh; overflow auto and overscroll-behavior contain on each pane; no min-height on the canvas.",
+   "support": null
+  },
+  {
+   "pattern": "shell.bottom-action-bar",
+   "verdict": "adopt",
+   "surface": "s82",
+   "form": "action-bar",
+   "because": "On a 390x844 phone Lathe's action button sits at y=817, at the very bottom edge under the stage and every control, and after a run the Download link lands at y=922, off screen, with the page not scrolled and focus moved with preventScroll; the person presses the button and sees nothing happen. Squoosh keeps size, saving and download in one bar on the bottom edge.",
+   "why_here": [
+    "p.core_verbs",
+    "p.input",
+    "s82.count_in_container",
+    "l2"
+   ],
+   "values_from": [
+    "--raised",
+    "--act",
+    "--float"
+   ],
+   "cost": {
+    "a11y": "2.4.11 scroll-padding so focused controls are not under the bar; 2.5.8 target size; result announced through the existing status region",
+    "effort": "M",
+    "risk": "batch results (several files) need a compact summary in the bar with the list one tap away"
+   },
+   "depends_on": [
+    "layout.safe-areas"
+   ],
+   "verify": "At 390x844 on compress-image: the action is visible with a file loaded without scrolling, and after the run the same bar shows the new size and a save control without scrolling.",
+   "tier": "flow",
+   "grade": "V",
+   "motion": "none",
+   "asserted": false,
+   "id": "p18",
+   "step": "flow",
+   "redteam": {
+    "proposal": "p18",
+    "any_product": "Gives the measured y=817 and y=922 positions on Lathe at 390x844.",
+    "subtraction": "Scrolling the result into view would fix the hidden Download with less, but the action still sits below every control.",
+    "cost": "Focus not obscured (scroll-padding), target size, safe-area padding.",
+    "conflict": "Shares the bottom edge with p12; nav.bottom-tabs was rejected to keep that edge free.",
+    "native": "No native equivalent on the web.",
+    "kit_trend": "No motion form and nothing on the trend list.",
+    "outcome": "keep"
+   },
+   "refute": {
+    "verdict": "stands",
+    "because": "At 390px the panel is static (global.css:219) and the action sits about 1300px down the page below eleven sliders (u2-mobile.png)."
+   },
+   "kind": "button",
+   "ids": [
+    "p18"
+   ],
+   "locations": [
+    {
+     "surface": "s82",
+     "where": "u2 #panel > button · src/app/editors.ts:88",
+     "file": "src/app/editors.ts:88"
+    }
+   ],
+   "build": "position sticky or fixed at bottom with padding-bottom env(safe-area-inset-bottom); scroll-padding-bottom on the scroller equal to the bar height.",
+   "support": null
+  },
+  {
+   "pattern": "file.save-picker",
+   "verdict": "adopt",
+   "surface": "s82",
+   "form": "save-dialog",
+   "because": "Every Lathe result is a blob download link, so the processed file lands in Downloads under a generated name ('home-narrow-compressed.png') and the person goes to find it; an application asks where to put it.",
+   "why_here": [
+    "p.core_verbs",
+    "p.platforms"
+   ],
+   "values_from": [],
+   "cost": {
+    "a11y": "4.1.3 announce saved or cancelled",
+    "effort": "S",
+    "risk": "Chromium desktop only today; the download link stays as the route everywhere else and for batches (ZIP)"
+   },
+   "depends_on": [],
+   "verify": "In Chrome on desktop, Save on a compress-image result opens the system dialog with the suggested name; in Safari and Firefox the same control downloads the file.",
+   "tier": "flow",
+   "grade": "V",
+   "motion": "none",
+   "asserted": false,
+   "id": "p19",
+   "step": "flow",
+   "redteam": {
+    "proposal": "p19",
+    "any_product": "Describes Lathe's blob download links and generated file names.",
+    "subtraction": "None.",
+    "cost": "Chromium desktop only; the download link stays everywhere else.",
+    "conflict": "None; p20 is the phone counterpart.",
+    "native": "It is the platform's own save dialog.",
+    "kit_trend": "No motion form and nothing on the trend list.",
+    "outcome": "keep"
+   },
+   "refute": {
+    "verdict": "stands",
+    "because": "Results are saved only through a[download] links (workbench.ts:548); showSaveFilePicker is not used and the existing ZIP covers batches."
+   },
+   "kind": "button",
+   "ids": [
+    "p19"
+   ],
+   "locations": [
+    {
+     "surface": "s82",
+     "where": "u2 #panel > button · src/app/editors.ts:88",
+     "file": "src/app/editors.ts:88"
+    }
+   ],
+   "build": "Feature-test showSaveFilePicker in a click handler; write the Blob through createWritable; treat AbortError as a cancel, not a failure.",
+   "support": "limited (MDN marks showSaveFilePicker limited availability), checked 2026-12-21 on developer.mozilla.org; fallback: a download link"
+  },
+  {
+   "pattern": "file.share-sheet",
+   "verdict": "adopt",
+   "surface": "s82",
+   "form": "share-button",
+   "because": "On a phone a Lathe result is usually on its way somewhere (a message, mail, Files), and today it is a download the person then has to locate in the browser's downloads list.",
+   "why_here": [
+    "p.core_verbs",
+    "p.input",
+    "p.platforms"
+   ],
+   "values_from": [],
+   "cost": {
+    "a11y": "4.1.3; the control is absent, not disabled, where files cannot be shared",
+    "effort": "S",
+    "risk": "some output types (HEIC, JPEG XL, ZIP) may be refused by canShare and then only Save shows"
+   },
+   "depends_on": [
+    "shell.bottom-action-bar"
+   ],
+   "verify": "On an iPhone or Android phone, Share on a result opens the system sheet with the file attached.",
+   "tier": "flow",
+   "grade": "V",
+   "motion": "none",
+   "asserted": false,
+   "id": "p20",
+   "step": "flow",
+   "redteam": {
+    "proposal": "p20",
+    "any_product": "Describes where a Lathe result goes next on a phone.",
+    "subtraction": "None.",
+    "cost": "Control absent where canShare refuses the file.",
+    "conflict": "Lives in p18's bar.",
+    "native": "It is the platform's own share sheet.",
+    "kit_trend": "No motion form and nothing on the trend list.",
+    "outcome": "keep"
+   },
+   "refute": {
+    "verdict": "stands",
+    "because": "No navigator.share or canShare anywhere in src; engine/share.ts is the metadata checker, not a share sheet."
+   },
+   "kind": "button",
+   "ids": [
+    "p20"
+   ],
+   "locations": [
+    {
+     "surface": "s82",
+     "where": "u2 #panel > button · src/app/editors.ts:88",
+     "file": "src/app/editors.ts:88"
+    }
+   ],
+   "build": "navigator.canShare({ files: [file] }) decides whether the control renders; call navigator.share from the click; AbortError is a cancel.",
+   "support": "limited (MDN marks navigator.share limited availability), checked 2026-12-21 on developer.mozilla.org; fallback: the download link alone"
+  },
+  {
+   "pattern": "gesture.stage-zoom-pan",
+   "verdict": "adopt",
+   "surface": "s474",
+   "form": "zoom-pan",
+   "because": "Lathe's stage shows the photo or page at fit-to-view only; there is no wheel or pinch handling in src/app, so a person cannot look closely at compression artefacts in the before/after view or check a redaction box covers the text. Squoosh's stage zooms with a typed percentage and +/- over a full-window image.",
+   "why_here": [
+    "p.core_verbs",
+    "p.input",
+    "l3"
+   ],
+   "values_from": [],
+   "cost": {
+    "a11y": "2.5.1 and 2.5.7: +, - and 0 keys and visible buttons give the single-pointer path; 1.4.4",
+    "effort": "L",
+    "risk": "the crop, corner, signature and redaction editors already use one-finger drag, so pan takes two fingers or a held space key there"
+   },
+   "depends_on": [
+    "shell.app-window"
+   ],
+   "verify": "On compress-image, ctrl+wheel and pinch zoom about the pointer with the divider still usable; 0 returns to fit.",
+   "tier": "flow",
+   "grade": "V",
+   "motion": "none",
+   "asserted": false,
+   "id": "p22",
+   "step": "flow",
+   "redteam": {
+    "proposal": "p22",
+    "any_product": "Notes there is no wheel or pinch handling in Lathe's src/app and names the before/after and redaction cases.",
+    "subtraction": "None.",
+    "cost": "Keys and buttons for 2.5.1/2.5.7; two-finger pan where editors use one-finger drag.",
+    "conflict": "Must coexist with the crop, corner, signature and redaction drags.",
+    "native": "Browser pinch zooms the whole page, chrome included, not the stage.",
+    "kit_trend": "No motion form and nothing on the trend list.",
+    "outcome": "keep"
+   },
+   "refute": {
+    "verdict": "stands",
+    "because": "No wheel or pinch handling exists in the app code; the only zoom is the browser's own page pinch (touch-action at global.css:261)."
+   },
+   "kind": "gesture",
+   "ids": [
+    "p22"
+   ],
+   "locations": [
+    {
+     "surface": "s474",
+     "where": "src/app/editors.ts:39",
+     "file": "src/app/editors.ts:39"
+    }
+   ],
+   "build": "Track two pointers with Pointer Events and touch-action: none on the canvas; ctrl+wheel and trackpad pinch scale about the cursor; clamp between fit and a pixel-level maximum.",
+   "support": null
+  },
+  {
+   "pattern": "search.typo-tolerance",
+   "verdict": "adopt",
+   "surface": "s19",
+   "form": "aliases",
+   "because": "Picking the right tool is one of Lathe's two core actions, and its palette matches only exact substrings: in this run 'comress' found nothing, 'reduce size', 'make smaller', 'join pdf' and 'bg remove' found nothing, and 'esign' returned two colour tools because it sits inside 'design'.",
+   "why_here": [
+    "p.core_verbs",
+    "p.audience",
+    "p.purpose"
+   ],
+   "values_from": [],
+   "cost": {
+    "a11y": "none",
+    "effort": "M",
+    "risk": "an alias list per tool in src/data/tools.ts has to be kept up as tools are added; one-edit matching must rank below exact matches"
+   },
+   "depends_on": [],
+   "verify": "'comress', 'join pdf', 'make smaller' and 'bg remove' each list the expected tool first; 'esign' lists Sign PDF first.",
+   "tier": "flow",
+   "grade": "R",
+   "motion": "none",
+   "asserted": false,
+   "id": "p16",
+   "step": "flow",
+   "redteam": {
+    "proposal": "p16",
+    "any_product": "Lists failing queries against Lathe's substring score().",
+    "subtraction": "None.",
+    "cost": "An alias list per tool to maintain in src/data/tools.ts.",
+    "conflict": "None.",
+    "native": "No.",
+    "kit_trend": "No motion form and nothing on the trend list.",
+    "outcome": "keep"
+   },
+   "refute": {
+    "verdict": "stands",
+    "because": "score() in shell.ts:28 is substring-only over name, id, blurb and group with no aliases or edit tolerance, and tools.json carries no synonym field."
+   },
+   "kind": "search",
+   "ids": [
+    "p16"
+   ],
+   "locations": [
+    {
+     "surface": "s19",
+     "where": "u1 #lib-filter · src/app/shell.ts:170",
+     "file": "src/app/shell.ts:170"
+    }
+   ],
+   "build": "Edit distance with a transposition counted as one edit (\"micheal\" is one from \"Michael\"), at most two per word (Algolia). Turn it off for numeric and code fields. Start the alias table from zero-result queries in search logs (Baymard: \"careful monitoring of autocomplete query logs and search logs\"). Superhuman's approach for palettes: score each command as the best match across its title and aliases, drop matches below a threshold.",
+   "support": null
+  },
+  {
+   "pattern": "search.zero-results",
+   "verdict": "adapt",
+   "surface": "s19",
+   "form": "corrected-query",
+   "because": "Lathe's home filter already says 'No tool matches that', but the palette, which is the search on every page, shows a blank list: 'comress', 'reduce size', 'make smaller', 'join pdf' and 'bg remove' each returned nothing and no message in this run.",
+   "adapted": "Applied to the palette list rather than the home filter: when nothing matches, the list says so, shows the closest tools by loose match, and ends with a link to request a tool (the repo's tool-request issue form).",
+   "why_here": [
+    "p.purpose",
+    "p.audience"
+   ],
+   "values_from": [],
+   "cost": {
+    "a11y": "4.1.3: the result count or 'no match' is announced; combobox aria-activedescendant cleared",
+    "effort": "S",
+    "risk": "low"
+   },
+   "depends_on": [
+    "search.typo-tolerance"
+   ],
+   "verify": "Type 'comress' in the palette: Compress image and Compress PDF are offered under a 'closest matches' line; type 'zzzz': a no-match line and the request link show.",
+   "tier": "flow",
+   "grade": "R",
+   "motion": "none",
+   "asserted": false,
+   "id": "p15",
+   "step": "flow",
+   "redteam": {
+    "proposal": "p15",
+    "any_product": "Lists the Lathe palette queries that returned a blank list in this run.",
+    "subtraction": "None; a blank list is the thing to remove.",
+    "cost": "Live-region announcement.",
+    "conflict": "Depends on p16 for the closest matches.",
+    "native": "No.",
+    "kit_trend": "No motion form and nothing on the trend list.",
+    "outcome": "keep"
+   },
+   "refute": {
+    "verdict": "stands",
+    "because": "The palette draws an empty list with no message when nothing matches (shell.ts draw/search); only the home filter has a no-match line (index.astro:65)."
+   },
+   "kind": "search",
+   "ids": [
+    "p15"
+   ],
+   "locations": [
+    {
+     "surface": "s19",
+     "where": "u1 #lib-filter · src/app/shell.ts:170",
+     "file": "src/app/shell.ts:170"
+    }
+   ],
+   "build": "Keep the query in the field. Distinguish loading, zero and error states in code. Ask the backend for a spelling suggestion and for counts with each filter removed; show only suggestions that return results. Log zero-result queries; they feed search.typo-tolerance aliases.",
+   "support": null
+  },
+  {
+   "pattern": "pwa.install",
+   "verdict": "adapt",
+   "surface": "s0",
+   "at": "src/app/shell.ts:53",
+   "form": "after-task",
+   "because": "Lathe ships a full manifest (standalone, file handlers, shortcuts, screenshots) and a service worker, and nothing in the interface says it can be installed; the people the owner wants to give an app to never learn there is one.",
+   "adapted": "With no accounts or analytics, 'returning' is read from what Lathe already stores: the offer appears in the result area only once the local recent-tools list holds two or more tools and a run has just finished, as one quiet line with an Install button (the held beforeinstallprompt) or, on iOS, the Add to Home Screen steps. Dismissal is remembered locally. A permanent 'Install Lathe' item also sits in the rail foot.",
+   "why_here": [
+    "p.frequency",
+    "p.traits"
+   ],
+   "values_from": [
+    "--soft",
+    "--raised"
+   ],
+   "cost": {
+    "a11y": "a real button, not a toast; dismiss is reachable by keyboard",
+    "effort": "M",
+    "risk": "must never show to a first-time search visitor or inside the installed window"
+   },
+   "depends_on": [],
+   "verify": "Fresh profile: no offer on the first tool. After using a second tool and finishing a run in Chrome: the line shows, Install opens the browser's install dialog, and dismissing it keeps it away.",
+   "tier": "flow",
+   "grade": "V",
+   "motion": "none",
+   "asserted": false,
+   "id": "p28",
+   "step": "flow",
+   "redteam": {
+    "proposal": "p28",
+    "any_product": "Cites Lathe's complete manifest and the absence of any install control.",
+    "subtraction": "None.",
+    "cost": "Must never show on a first visit or in the installed window.",
+    "conflict": "Placed in the result area, which p18 moves into the bottom bar on phones; one line only.",
+    "native": "Browsers show their own install affordance inconsistently; this holds beforeinstallprompt.",
+    "kit_trend": "No motion form and nothing on the trend list.",
+    "outcome": "keep"
+   },
+   "refute": {
+    "verdict": "stands",
+    "because": "No beforeinstallprompt handling or install affordance exists; the gate on local recents answers the first-visit Avoid, though the permanent rail item must be hidden where no install path exists (Firefox desktop, already installed)."
+   },
+   "kind": "product",
+   "ids": [
+    "p28"
+   ],
+   "locations": [
+    {
+     "surface": "s0",
+     "where": "product · src/app/shell.ts:53",
+     "file": "src/app/shell.ts:53"
+    }
+   ],
+   "build": "`addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; showInstallUI(); })`; on click call `deferred.prompt()` once and read `userChoice`; listen for `appinstalled` to hide the UI and record it; hide everything when `matchMedia('(display-mode: standalone)')` matches; remember a dismissal and do not re-offer until the user signs in or completes a purchase (web.dev).",
+   "support": "beforeinstallprompt limited (Chrome 76, Chrome Android 76, Edge 79; no Firefox or Safari), checked 2026-12-20 on webstatus.dev; fallback: browser-provided install UI plus the instructions form for Safari."
+  },
+  {
+   "pattern": "pwa.share-target",
+   "verdict": "adopt",
+   "surface": "s0",
+   "at": "public/manifest.webmanifest:86",
+   "form": "files-post",
+   "because": "Lathe's manifest already registers file handlers so a desktop 'Open with' lands on the workbench's routing chips, but on a phone, where a photo or PDF usually starts in another app's share sheet, Lathe is not in the list and the person has to save the file and find it again from Lathe.",
+   "why_here": [
+    "p.core_verbs",
+    "p.platforms",
+    "p.traits"
+   ],
+   "values_from": [],
+   "cost": {
+    "a11y": "none beyond the existing routing chips",
+    "effort": "M",
+    "risk": "Android only; the service worker must take the POST, put the files in the existing stash and redirect to home, and nothing may leave the device"
+   },
+   "depends_on": [],
+   "verify": "Installed on Android, share a photo from the gallery to Lathe: home opens with 'What should happen to <name>?' and the routing chips.",
+   "tier": "flow",
+   "grade": "V",
+   "motion": "none",
+   "asserted": false,
+   "id": "p29",
+   "step": "flow",
+   "redteam": {
+    "proposal": "p29",
+    "any_product": "Contrasts Lathe's existing file_handlers with the missing share_target.",
+    "subtraction": "None.",
+    "cost": "Service worker must handle the POST; Android only.",
+    "conflict": "None.",
+    "native": "It is the platform feature.",
+    "kit_trend": "No motion form and nothing on the trend list.",
+    "outcome": "keep"
+   },
+   "refute": {
+    "verdict": "stands",
+    "because": "The manifest has file_handlers but no share_target; the service worker and the existing stash hand-off can receive the POST without a server, though it does nothing on iOS."
+   },
+   "kind": "product",
+   "ids": [
+    "p29"
+   ],
+   "locations": [
+    {
+     "surface": "s0",
+     "where": "product · public/manifest.webmanifest:86",
+     "file": "public/manifest.webmanifest:86"
+    }
+   ],
+   "build": "Add to the manifest `\"share_target\": { \"action\": \"/share\", \"method\": \"GET\", \"params\": { \"title\": \"title\", \"text\": \"text\", \"url\": \"url\" } }` (or the POST form for files); on the action page extract a URL from `url`, then `text`, then `title`; validate and sanitise everything; precache the action page so sharing works offline.",
+   "support": "limited (Chrome 89 desktop, Chrome Android 76, Edge 89; no Safari or Firefox), checked 2026-12-20 on webstatus.dev; fallback: a paste or upload field on the create screen and an \"Add link\" control."
+  },
+  {
+   "pattern": "pwa.window-controls-overlay",
+   "verdict": "adopt",
+   "surface": "s0",
+   "at": "public/manifest.webmanifest:7",
+   "form": "titlebar",
+   "because": "Installed on desktop, Lathe opens as a standalone window with the system title bar stacked above its own 60px bar, which already holds only the brand, Find, two links and the status pill and has room to be the title bar.",
+   "why_here": [
+    "p.traits",
+    "p.platforms"
+   ],
+   "values_from": [
+    "--bar"
+   ],
+   "cost": {
+    "a11y": "2.5.8; Find and the links stay no-drag",
+    "effort": "S",
+    "risk": "Chromium desktop only; elsewhere the standalone window is unchanged"
+   },
+   "depends_on": [],
+   "verify": "Installed from Chrome or Edge with the overlay enabled: Lathe's bar is level with the window controls and dragging its empty area moves the window.",
+   "tier": "flow",
+   "grade": "V",
+   "motion": "none",
+   "asserted": false,
+   "id": "p21",
+   "step": "flow",
+   "redteam": {
+    "proposal": "p21",
+    "any_product": "Describes Lathe's 60px bar under the system title bar when installed.",
+    "subtraction": "It removes a strip: the empty system title bar.",
+    "cost": "Controls must be no-drag; Chromium desktop only.",
+    "conflict": "None.",
+    "native": "It is the platform feature for this.",
+    "kit_trend": "No motion form and nothing on the trend list.",
+    "outcome": "keep"
+   },
+   "refute": {
+    "verdict": "stands",
+    "because": "manifest.webmanifest has no display_override and no titlebar-area CSS exists; the bar has free space to drag."
+   },
+   "kind": "product",
+   "ids": [
+    "p21"
+   ],
+   "locations": [
+    {
+     "surface": "s0",
+     "where": "product · public/manifest.webmanifest:7",
+     "file": "public/manifest.webmanifest:7"
+    }
+   ],
+   "build": "Manifest display_override [\"window-controls-overlay\", \"standalone\"]; position the bar with env(titlebar-area-x/y/width/height) and fallbacks.",
+   "support": "limited (MDN marks the Window Controls Overlay API limited availability), checked 2026-12-21 on developer.mozilla.org; fallback: the standalone window with the normal title bar"
+  },
+  {
+   "pattern": "kbd.shortcut-hints",
+   "verdict": "adopt",
+   "surface": "s476",
+   "form": "inline-hints",
+   "because": "Lathe runs the current tool on Cmd/Ctrl+Enter (src/app/workbench.ts:614) and shows that nowhere, while Cmd+K and / are shown on their fields; the action a repeat user presses most is the one whose shortcut is hidden.",
+   "why_here": [
+    "s476.shortcuts",
+    "p.input"
+   ],
+   "values_from": [
+    "--soft",
+    "--step--1"
+   ],
+   "cost": {
+    "a11y": "aria-keyshortcuts on the button; the hint is hidden on touch layouts",
+    "effort": "S",
+    "risk": "the platform label must be set per key, see the Windows label defect"
+   },
+   "depends_on": [],
+   "verify": "On desktop the action button shows ⌘↵ on macOS and Ctrl ↵ on Windows; at 390px no hint shows.",
+   "tier": "flow",
+   "grade": "V",
+   "motion": "none",
+   "asserted": true,
+   "id": "p23",
+   "step": "flow",
+   "redteam": {
+    "proposal": "p23",
+    "any_product": "Cites Lathe's unshown Cmd/Ctrl+Enter at workbench.ts:614.",
+    "subtraction": "None.",
+    "cost": "aria-keyshortcuts; correct per-platform label.",
+    "conflict": "None.",
+    "native": "No.",
+    "kit_trend": "No motion form and nothing on the trend list.",
+    "outcome": "keep"
+   },
+   "refute": {
+    "verdict": "stands",
+    "because": "Cmd/Ctrl+Enter runs the tool (workbench.ts:614) but the action button shows no hint and has no aria-keyshortcuts."
+   },
+   "kind": "product",
+   "ids": [
+    "p23"
+   ],
+   "locations": [
+    {
+     "surface": "s476",
+     "where": "src/app/workbench.ts:614",
+     "file": "src/app/workbench.ts:614"
+    }
+   ],
+   "build": "One registry feeds the key handler, the tooltips, the menus and the help sheet. Detect the platform for ⌘ versus Ctrl. Ignore ? inside inputs, textareas and contenteditable. `aria-keyshortcuts` lists the keys pressed, modifiers first (MDN).",
+   "support": null
+  },
+  {
+   "pattern": "nav.url-as-state",
+   "verdict": "adopt",
+   "surface": "s44",
+   "form": "replace-debounced",
+   "because": "On Lathe's home, choosing PDF, typing 'merge' in the filter, opening the tool and pressing Back returned to All with an empty filter and a different scroll position in this run, so the person starts the hunt again each time they come back from a tool.",
+   "why_here": [
+    "s44.state_in_url",
+    "p.frequency"
+   ],
+   "values_from": [],
+   "cost": {
+    "a11y": "none",
+    "effort": "S",
+    "risk": "the query must not collide with ?q= (opens the palette) or ?with= (file hand-off); canonical stays the bare URL"
+   },
+   "depends_on": [],
+   "verify": "On home choose PDF and type 'merge', open Merge PDF, press Back: PDF is still selected, 'merge' is in the filter and the same tiles show.",
+   "tier": "flow",
+   "grade": "V",
+   "motion": "none",
+   "asserted": false,
+   "id": "p26",
+   "step": "flow",
+   "redteam": {
+    "proposal": "p26",
+    "any_product": "Reports the Back test run on Lathe's home filter.",
+    "subtraction": "None.",
+    "cost": "Query must not collide with ?q= or ?with=.",
+    "conflict": "None.",
+    "native": "The back/forward cache may already restore this in ordinary browsing; that could not be tested under automation.",
+    "kit_trend": "No motion form and nothing on the trend list.",
+    "outcome": "keep"
+   },
+   "refute": {
+    "verdict": "unsure",
+    "because": "Filter text and kind are JS-only state (shell.ts:183-187) and not in the URL, but bfcache likely already restores them on Back, which I did not test, and nobody shares a filtered home view."
+   },
+   "kind": "list",
+   "ids": [
+    "p26"
+   ],
+   "locations": [
+    {
+     "surface": "s44",
+     "where": "u1 #images > div > div:nth-of-type(1) > ul · src/layouts/Base.astro:47",
+     "file": "src/layouts/Base.astro:47"
+    }
+   ],
+   "build": "Read state from the query with the router's search-params API or a typed helper (Vercel names nuqs); parse with defaults and leave defaults out of the URL; validate and clamp every param; `pushState` for discrete changes, `replaceState` for continuous ones; tabs and pagination as `<a href>` so they open in new tabs.",
+   "support": null
+  },
+  {
+   "pattern": "load.long-job-survives",
+   "verdict": "adapt",
+   "surface": "s158",
+   "form": "notify-on-done",
+   "because": "Lathe's slow jobs (a first model download of up to about 141 MB, OCR over a PDF, re-encoding a video) run in the tab, and a person who switches to another tab or app while waiting gets no sign when the result is ready.",
+   "adapted": "No job tray and no notification permission. When a run finishes or fails while the tab is hidden, the document title changes to say so until the tab is seen again, and the installed app sets and then clears its icon flag. Jobs still end if the person navigates away, which the existing leave warning covers.",
+   "why_here": [
+    "p.core_verbs"
+   ],
+   "values_from": [],
+   "cost": {
+    "a11y": "title change is read by screen readers on return; the in-page status announcement stays",
+    "effort": "S",
+    "risk": "icon flag is not available in every browser and is skipped where missing; long jobs were not run in this review"
+   },
+   "depends_on": [],
+   "verify": "Start an OCR run, switch tabs: when it finishes the tab title reads 'Done' with the tool name, and reverts on return.",
+   "tier": "flow",
+   "grade": "V",
+   "motion": "none",
+   "asserted": false,
+   "id": "p27",
+   "step": "flow",
+   "redteam": {
+    "proposal": "p27",
+    "any_product": "Names Lathe's model download, OCR and video jobs.",
+    "subtraction": "None.",
+    "cost": "Title change only; icon flag skipped where unsupported.",
+    "conflict": "None.",
+    "native": "No.",
+    "kit_trend": "No motion form and nothing on the trend list.",
+    "outcome": "keep"
+   },
+   "refute": {
+    "verdict": "stands",
+    "because": "Nothing touches document.title or the app badge, and the only visibilitychange listener drives the canvas animation (shell.ts:127)."
+   },
+   "kind": "async",
+   "ids": [
+    "p27"
+   ],
+   "locations": [
+    {
+     "surface": "s158",
+     "where": "u2 body · public/sw.js:5",
+     "file": "public/sw.js:5"
+    }
+   ],
+   "build": "Start the job server-side and return an id at once; store it in the URL (`?job=…`) or the user's job list so it survives navigation and reload. Poll or stream status; show determinate progress when the server knows the total, switch from indeterminate to determinate when it learns it (Apple). Even pacing: Apple warns that 90% in five seconds and the last 10% in five minutes \"can even feel deceptive\". Offer Cancel, and Pause where cancelling loses work. Completion in a persistent region, not only a toast.",
+   "support": null
+  },
+  {
+   "pattern": "status.recoverable-error",
+   "verdict": "adopt",
+   "surface": "s159",
+   "form": "request-failure",
+   "because": "When Lathe's tool index request was held to fail, the page showed nothing: the palette catches the error and draws an empty list (src/app/shell.ts:38), so on a flaky connection 'Find a tool' opens blank and looks broken.",
+   "why_here": [
+    "s159.error_generic",
+    "s159.error_retry"
+   ],
+   "values_from": [],
+   "cost": {
+    "a11y": "4.1.3 the message is in the list's live region",
+    "effort": "S",
+    "risk": "low; the fetch already resets itself for a retry"
+   },
+   "depends_on": [],
+   "verify": "Block /tools.json and open the palette: it says the tool list could not be loaded and offers Try again; unblock and retry fills the list.",
+   "tier": "flow",
+   "grade": "V",
+   "motion": "none",
+   "asserted": false,
+   "id": "p30",
+   "step": "flow",
+   "redteam": {
+    "proposal": "p30",
+    "any_product": "Cites the swallowed fetch error at Lathe's shell.ts:38.",
+    "subtraction": "None.",
+    "cost": "Live-region message.",
+    "conflict": "Shares the palette list with p15; different states.",
+    "native": "No.",
+    "kit_trend": "No motion form and nothing on the trend list.",
+    "outcome": "keep"
+   },
+   "refute": {
+    "verdict": "stands",
+    "because": "search() swallows a failed /tools.json with .catch(() => []) (shell.ts:38) and shows an empty palette with no message or retry."
+   },
+   "kind": "message",
+   "ids": [
+    "p30"
+   ],
+   "locations": [
+    {
+     "surface": "s159",
+     "where": "u2 body",
+     "file": null
+    }
+   ],
+   "build": "Map error classes to messages: validation goes to the field; a 4xx with a known fix names the fix; 5xx and network say \"Couldn't save your changes. Your text is still here.\" with Retry. Retries reuse an idempotency key. On submit, move focus to the error summary (GOV.UK). Write messages as what to do next, in the product's voice.",
+   "support": null
+  }
+ ],
+ "off_catalogue": [
+  {
+   "pattern": "off-catalogue",
+   "survey": "v21",
+   "verdict": "adapt",
+   "surface": "s102",
+   "form": "carry-on-switch",
+   "motion": "none",
+   "is": "When a file is open on the bench, moving to another tool from the rail, the palette or a related link opens that tool with the same file already on its stage.",
+   "avoid": "Tools that do not accept the file's type (open them empty). Files large enough that copying them delays the navigation. Carrying anything typed, such as a password or redaction terms.",
+   "because": "Lathe is a set of single-purpose tools, and a person with a photo open in Compress image who realises they wanted Resize has to pick the file again; the result chips ('Keep going with this result') and the home routing chips already hand files across pages through a short-lived stash, but the rail and the palette, the routes used most, open an empty bench.",
+   "adapted": "Reuses the existing stash hand-off (src/app/client.ts stash/unstash, ?with=files) rather than new storage: an in-site link clicked while input files are on the stage stashes the original inputs when the target tool accepts their type and they are under a size limit, and otherwise navigates as today.",
+   "why_here": [
+    "p.core_verbs",
+    "p.frequency"
+   ],
+   "values_from": [],
+   "cost": {
+    "a11y": "announce 'Opened with <file name>' through the status region on arrival",
+    "effort": "M",
+    "risk": "speculation rules prerender links on hover, so the stash must be written on click before navigation as the chips do; storage-full falls back to an empty bench with the existing notice"
+   },
+   "depends_on": [],
+   "verify": "Load a photo in compress-image, click Resize image in the rail: Resize opens with the same photo on its stage. Click Merge PDF: it opens empty.",
+   "tier": "flow",
+   "grade": "J",
+   "asserted": false,
+   "id": "p24",
+   "step": "flow",
+   "redteam": {
+    "proposal": "p24",
+    "any_product": "Names Lathe's stash hand-off and the Compress-to-Resize case.",
+    "subtraction": "None.",
+    "cost": "Stash write on click; size limit; announcement on arrival.",
+    "conflict": "Must write the stash before a prerendered page activates, as the chips already do.",
+    "native": "No.",
+    "kit_trend": "Off-catalogue, grade J; no motion.",
+    "outcome": "keep"
+   },
+   "refute": {
+    "verdict": "stands",
+    "because": "stash/unstash is wired only for home routing chips and result chips (shell.ts:73, workbench.ts:575); rail and palette links drop the loaded inputs."
+   }
+  },
+  {
+   "pattern": "off-catalogue",
+   "survey": "v31",
+   "verdict": "adapt",
+   "surface": "s38",
+   "form": "launcher",
+   "motion": "none",
+   "is": "The home screen is a launcher that fits one viewport: the drop area, recent and pinned tools, and the tools as a compact grid switched by kind, with descriptions shown on demand.",
+   "avoid": "Removing the tool links or the explanatory copy from the page a search engine reads. Hiding a tool behind more than one tap from home.",
+   "because": "Lathe's home is 5187px tall on desktop and 7560px on a phone: 92 tool rows each with a sentence of description, a device capability section and a 'What is Lathe?' block. The drop area that routes a file, the thing the page exists for, is the first 300px; the rest is a catalogue, and it is what the owner describes as a website listing tools. The Photopea app opens on a one-screen home with a drop target and sources; its selling page is a separate document.",
+   "adapted": "The catalogue is kept, not deleted, because home carries the tool list for search: in a browser tab the first viewport is the launcher and the full described list, device section and About copy follow below it as today. In the installed window the launcher is the whole screen: the kind switch (All, Images, PDF, Video) pages a compact icon-and-name grid inside it, descriptions appear in the palette and on focus, and the About and device sections move to /docs.",
+   "why_here": [
+    "p.core_verbs",
+    "p.audience",
+    "p.frequency",
+    "l6"
+   ],
+   "values_from": [
+    "--raised",
+    "--step--1",
+    "--img-a",
+    "--pdf-a",
+    "--vid-a"
+   ],
+   "cost": {
+    "a11y": "1.4.10 grid reflows to two columns at 320px; tool names stay visible text, not icon-only (1.1.1, 2.4.4)",
+    "effort": "L",
+    "risk": "92 names must stay scannable in a compact grid; the existing filter and / shortcut must keep working over it"
+   },
+   "depends_on": [
+    "shell.app-window",
+    "nav.recents-pins"
+   ],
+   "verify": "Installed, at 1440x900 and 390x844: home does not scroll as a document, every tool is reachable through the kind switch or filter, and dropping a file still shows the routing chips.",
+   "tier": "flow",
+   "grade": "J",
+   "asserted": false,
+   "id": "p25",
+   "step": "flow",
+   "redteam": {
+    "proposal": "p25",
+    "any_product": "Gives Lathe's 5187px and 7560px home heights and quotes the owner's own description.",
+    "subtraction": "It is mostly a subtraction in the installed window: descriptions, device section and About leave the screen.",
+    "cost": "Grid reflow; tool names stay visible text.",
+    "conflict": "Depends on p17's shell; keeps the filter and / shortcut.",
+    "native": "No.",
+    "kit_trend": "Off-catalogue, grade J; a compact uniform grid, not a bento of uneven cards.",
+    "outcome": "keep"
+   },
+   "refute": {
+    "verdict": "stands",
+    "because": "Home is a long catalogue document in every display mode and there is no display-mode query in the source; file_handlers already land on / so a launcher there fits."
+   }
+  }
+ ],
+ "rejected": [
+  {
+   "id": "r1",
+   "pattern": "adaptive.foldables",
+   "reason": "no-surface",
+   "because": "Screened out: the qualifier it needs does not hold on any surface here."
+  },
+  {
+   "id": "r2",
+   "pattern": "gesture.keyboard-avoidance",
+   "reason": "no-surface",
+   "because": "Screened out: the qualifier it needs does not hold on any surface here."
+  },
+  {
+   "id": "r3",
+   "pattern": "surface.hue-consistent-neutrals",
+   "reason": "no-surface",
+   "because": "Screened out: the qualifier it needs does not hold on any surface here."
+  },
+  {
+   "id": "r4",
+   "pattern": "type.proximity-grouping",
+   "reason": "no-surface",
+   "because": "Screened out: the qualifier it needs does not hold on any surface here."
+  },
+  {
+   "id": "r5",
+   "pattern": "layout.logical-properties",
+   "reason": "no-surface",
+   "because": "Screened out: the qualifier it needs does not hold on any surface here."
+  },
+  {
+   "id": "r6",
+   "pattern": "feedback.icon-swap-crossfade",
+   "reason": "no-surface",
+   "because": "Screened out: the qualifier it needs does not hold on any surface here."
+  },
+  {
+   "id": "r7",
+   "pattern": "feedback.sound-restraint",
+   "reason": "no-surface",
+   "because": "Screened out: the qualifier it needs does not hold on any surface here."
+  },
+  {
+   "id": "r8",
+   "pattern": "motion.interruptible",
+   "reason": "no-surface",
+   "because": "Screened out: the qualifier it needs does not hold on any surface here."
+  },
+  {
+   "id": "r9",
+   "pattern": "motion.softer-exits",
+   "reason": "no-surface",
+   "because": "Screened out: the qualifier it needs does not hold on any surface here."
+  },
+  {
+   "id": "r10",
+   "pattern": "nav.directional-transitions",
+   "reason": "no-surface",
+   "because": "Screened out: the qualifier it needs does not hold on any surface here."
+  },
+  {
+   "id": "r11",
+   "pattern": "overlay.interest-hovercard",
+   "reason": "no-surface",
+   "because": "Screened out: the qualifier it needs does not hold on any surface here."
+  },
+  {
+   "id": "r12",
+   "pattern": "scroll.pull-to-reveal",
+   "reason": "no-surface",
+   "because": "Screened out: the qualifier it needs does not hold on any surface here."
+  },
+  {
+   "id": "r13",
+   "pattern": "form.save-status",
+   "reason": "no-surface",
+   "because": "Screened out: the qualifier it needs does not hold on any surface here."
+  },
+  {
+   "id": "r14",
+   "pattern": "form.forgiving-formats",
+   "reason": "no-surface",
+   "because": "Screened out: the qualifier it needs does not hold on any surface here."
+  },
+  {
+   "id": "r15",
+   "pattern": "load.degraded-partial",
+   "reason": "no-surface",
+   "because": "Screened out: the qualifier it needs does not hold on any surface here."
+  },
+  {
+   "id": "r16",
+   "pattern": "nav.peek-split-view",
+   "reason": "no-surface",
+   "because": "Screened out: the qualifier it needs does not hold on any surface here."
+  },
+  {
+   "id": "r17",
+   "pattern": "overlay.selection-toolbar",
+   "reason": "no-surface",
+   "because": "Screened out: the qualifier it needs does not hold on any surface here."
+  },
+  {
+   "id": "r18",
+   "pattern": "notif.granular",
+   "reason": "no-surface",
+   "because": "Screened out: the qualifier it needs does not hold on any surface here."
+  },
+  {
+   "id": "r19",
+   "pattern": "notif.panel",
+   "reason": "no-surface",
+   "because": "Screened out: the qualifier it needs does not hold on any surface here."
+  },
+  {
+   "id": "r20",
+   "pattern": "trust.all-in-price",
+   "reason": "no-surface",
+   "because": "Screened out: the qualifier it needs does not hold on any surface here."
+  },
+  {
+   "id": "r21",
+   "pattern": "type.hierarchy-roles",
+   "surface": "s28",
+   "reason": "evidence-thin",
+   "because": "Lathe already sets type from --step tokens and the screenshots show one display heading per screen above clearly smaller body and label text; no screen was seen where roles compete."
+  },
+  {
+   "id": "r22",
+   "pattern": "type.line-height-by-size",
+   "surface": "s28",
+   "reason": "evidence-thin",
+   "because": "Lathe's headings and body read at visibly different leading in the captured screens; nothing seen that this would change."
+  },
+  {
+   "id": "r23",
+   "pattern": "type.tracking-by-size",
+   "surface": "s28",
+   "reason": "evidence-thin",
+   "because": "Lathe's global.css already carries 19 letter-spacing rules, with the rail's caps labels opened and the display headings tightened in the screenshots."
+  },
+  {
+   "id": "r24",
+   "pattern": "type.three-text-levels",
+   "surface": "s33",
+   "reason": "evidence-thin",
+   "because": "Lathe has --ink and --soft text tokens and the tool tiles already separate name from description by level; a third level was not seen to be missing."
+  },
+  {
+   "id": "r25",
+   "pattern": "type.balance-pretty",
+   "surface": "s25",
+   "reason": "evidence-thin",
+   "because": "The absent readings are Lathe's one-word rail and section headings, where balancing changes nothing; the home headline already measures balanced."
+  },
+  {
+   "id": "r26",
+   "pattern": "type.text-box-trim",
+   "surface": "s1",
+   "reason": "cost-exceeds-gain",
+   "because": "No off-centre label was seen on Lathe's buttons or chips, so trimming would add a not-yet-baseline property for no visible change."
+  },
+  {
+   "id": "r27",
+   "pattern": "type.stable-weight",
+   "surface": "s21",
+   "reason": "evidence-thin",
+   "because": "Lathe's rail marks the current tool with weight 600, but rail items are full-width rows in a column, so no neighbour moves."
+  },
+  {
+   "id": "r28",
+   "pattern": "layout.optical-alignment",
+   "surface": "s1",
+   "reason": "evidence-thin",
+   "because": "No misaligned icon was seen in Lathe's bar, rail or tiles at the captured sizes."
+  },
+  {
+   "id": "r29",
+   "pattern": "surface.layered-shadows",
+   "surface": "s38",
+   "reason": "evidence-thin",
+   "because": "Lathe already has --shadow, --lift and --float elevation tokens and the panel and bay show a contact plus ambient shadow in the screenshots."
+  },
+  {
+   "id": "r30",
+   "pattern": "surface.dark-rim-light",
+   "surface": "s38",
+   "reason": "evidence-thin",
+   "because": "Lathe's dark scheme was not captured in this run, so there is nothing to show its floating panes lack an edge."
+  },
+  {
+   "id": "r31",
+   "pattern": "surface.alpha-borders",
+   "surface": "s38",
+   "reason": "evidence-thin",
+   "because": "Lathe's borders come from --line and --hair with 19 color-mix uses in global.css; no hard edge was seen on the tinted stage or bay."
+  },
+  {
+   "id": "r32",
+   "pattern": "surface.overscroll-canvas-match",
+   "surface": "s0",
+   "reason": "evidence-thin",
+   "because": "Lathe's html has no background of its own, so body's --page colour already paints the overscroll canvas, and the bar is a translucent blur over that same colour."
+  },
+  {
+   "id": "r33",
+   "pattern": "surface.banding-avoidance",
+   "surface": "s38",
+   "reason": "evidence-thin",
+   "because": "No stepped glow or fade was visible on Lathe's bay or capability cards in the light screenshots."
+  },
+  {
+   "id": "r34",
+   "pattern": "form.field-sizing",
+   "surface": "s235",
+   "reason": "cost-exceeds-gain",
+   "because": "The only textarea the scan reached is the redaction terms box on one Lathe tool, a short list typed once; it is not on the path the owner's goal is about."
+  },
+  {
+   "id": "r35",
+   "pattern": "i18n.locale-format",
+   "surface": "s116",
+   "reason": "cost-exceeds-gain",
+   "because": "Lathe's interface is English only (lang=en) and its live numbers are slider values and file sizes inside English sentences; locale grouping would mix conventions within one line."
+  },
+  {
+   "id": "r36",
+   "pattern": "overlay.invoker-commands",
+   "surface": "s77",
+   "reason": "cost-exceeds-gain",
+   "because": "Lathe's palette is also opened by Cmd/Ctrl+K and by a ?q= address-bar search, so its script stays either way; moving one click handler to an attribute changes nothing a person can feel."
+  },
+  {
+   "id": "r37",
+   "pattern": "overlay.find-in-page-collapsed",
+   "surface": "s62",
+   "reason": "native-does-it",
+   "because": "Lathe's rail groups are native details elements (src/layouts/Base.astro:58), which the browser already searches and opens on a match."
+  },
+  {
+   "id": "r38",
+   "pattern": "gesture.drag-hygiene",
+   "surface": "s474",
+   "reason": "evidence-thin",
+   "because": "Lathe's crop, corner and mark editors already call setPointerCapture (three sites in src/app/editors.ts) and set touch-action: none on their handles; no stray selection or lost drag was observed."
+  },
+  {
+   "id": "r39",
+   "pattern": "list.no-dead-zones",
+   "surface": "s44",
+   "reason": "evidence-thin",
+   "because": "Lathe's home tiles are separate cards with an 8px gap by design, not menu rows, and no hover flicker between them was observed."
+  },
+  {
+   "id": "r40",
+   "pattern": "load.interaction-budget",
+   "surface": "s0",
+   "reason": "evidence-thin",
+   "because": "No interaction timing was measured in this run; Lathe's engines already run in workers (src/app/client.ts) and run() paints 'Working…' in the click's own task, so there is no observed miss to fix."
+  },
+  {
+   "id": "r41",
+   "pattern": "feedback.haptics-semantic",
+   "reason": "no-surface",
+   "because": "Named in survey v32, but no surface of the kind it needs was found or added."
+  },
+  {
+   "id": "r42",
+   "pattern": "feedback.press-scale",
+   "surface": "s1",
+   "reason": "evidence-thin",
+   "because": "Lathe's action buttons already scale to .98 on press and its chips and tiles sink (global.css:118, 149, 237); the scan's absent readings are the bar's search field and the home filter segments, and adding a squish to every remaining control is the uniform kit the block warns against."
+  },
+  {
+   "id": "r43",
+   "pattern": "feedback.anti-flicker-guard",
+   "surface": "s158",
+   "reason": "evidence-thin",
+   "because": "The load the probe held is Lathe's /tools.json for the palette, which shows no indicator at all; there is nothing to delay or hold."
+  },
+  {
+   "id": "r44",
+   "pattern": "feedback.button-to-progress",
+   "surface": "s82",
+   "reason": "frequency",
+   "because": "Lathe's run button is pressed on every job, so only a still or micro form is allowed, and the one moving form here is large; most runs also finish under a second (compress-image measured 558 to 617 ms), which the block excludes."
+  },
+  {
+   "id": "r45",
+   "pattern": "feedback.selection-glide",
+   "surface": "s21",
+   "reason": "frequency",
+   "because": "Lathe's rail is on every tool page and holds 80 links across a full page load; a constant surface takes no motion, and the indicator would have to travel hundreds of pixels."
+  },
+  {
+   "id": "r46",
+   "pattern": "feedback.number-roll",
+   "surface": "s116",
+   "reason": "cost-exceeds-gain",
+   "because": "Lathe's live numbers are slider readouts that change many times a second while dragging, which is exactly where the block says not to roll digits."
+  },
+  {
+   "id": "r47",
+   "pattern": "list.swipe-actions",
+   "surface": "s44",
+   "reason": "no-surface",
+   "because": "Lathe's lists are link tiles to tools and a file tray; none has a per-row action a swipe could stand in for."
+  },
+  {
+   "id": "r48",
+   "pattern": "list.empty-transition",
+   "surface": "s472",
+   "reason": "cost-exceeds-gain",
+   "because": "Lathe's stage empties only when the person removes their own last file, which is a reset, not a result worth staging."
+  },
+  {
+   "id": "r49",
+   "pattern": "list.partial-update",
+   "surface": "s44",
+   "reason": "evidence-thin",
+   "because": "Lathe's home filter hides tiles in the same frame from data already in the page; there is no wait to show."
+  },
+  {
+   "id": "r50",
+   "pattern": "motion.height-auto",
+   "surface": "s62",
+   "reason": "cost-exceeds-gain",
+   "because": "The disclosures are the groups in the rail of Lathe, opened one after another while hunting for a tool; the block itself leaves lists opened in a row instant, and animating them would slow the path the owner wants snappy."
+  },
+  {
+   "id": "r51",
+   "pattern": "load.skeleton-layout-true",
+   "surface": "s158",
+   "reason": "evidence-thin",
+   "because": "Lathe's pages are static HTML; the only held request was the palette's tool index, which fills no visible region."
+  },
+  {
+   "id": "r52",
+   "pattern": "load.progress-perception",
+   "surface": "s469",
+   "reason": "evidence-thin",
+   "because": "No Lathe job longer than a second was run in this review (the model, OCR and video tools were not exercised), so the meter's pacing on long waits was not seen."
+  },
+  {
+   "id": "r53",
+   "pattern": "overlay.search-expand",
+   "surface": "s19",
+   "reason": "cost-exceeds-gain",
+   "because": "Finding a tool is one of Lathe's two core actions, and the bar already shows a full 'Find a tool' field at every width; collapsing search to an icon is what the block says not to do where search is a main task."
+  },
+  {
+   "id": "r54",
+   "pattern": "surface.press-elevation",
+   "surface": "s82",
+   "reason": "evidence-thin",
+   "because": "Lathe's action button already measures press feedback and its tiles already rise on hover and settle on press."
+  },
+  {
+   "id": "r55",
+   "pattern": "surface.scroll-edge-shade",
+   "surface": "s23",
+   "reason": "evidence-thin",
+   "because": "Lathe's bar already has its own translucent blurred background and a hairline bottom border (global.css:41), the case the block excludes."
+  },
+  {
+   "id": "r56",
+   "pattern": "scroll.rubber-band-custom",
+   "surface": "s474",
+   "reason": "cost-exceeds-gain",
+   "because": "Lathe's draggable things are crop handles, page corners and redaction boxes, where a hard stop at the image edge is the precise behaviour."
+  },
+  {
+   "id": "r57",
+   "pattern": "off-catalogue",
+   "reason": "conflict",
+   "because": "Survey v1 (Make the tool page an app window: bar, rail, stage and panel fill exactly 100dvh with inner scroll only in the panel and): Not a second proposal: judged in this packet as the scouted block shell.app-window, which says the same thing."
+  },
+  {
+   "id": "r58",
+   "pattern": "off-catalogue",
+   "reason": "conflict",
+   "because": "Survey v2 (Pin the primary action and the result's Download in a bottom action bar on phones. Measured at 390x844: after a run the ): Not a second proposal: judged in this packet as the scouted block shell.bottom-action-bar."
+  },
+  {
+   "id": "r59",
+   "pattern": "off-catalogue",
+   "reason": "conflict",
+   "because": "Survey v4 (Replace the hamburger drawer with a bottom tab bar (Workbench, Tools, Recent, Find) inside the safe area; the rail stays): Judged as the scouted block nav.bottom-tabs and rejected there: Lathe's tool screens need the bottom edge for the action, and the workbench is its only top-level place."
+  },
+  {
+   "id": "r60",
+   "pattern": "off-catalogue",
+   "reason": "conflict",
+   "because": "Survey v5 (Save like an app: showSaveFilePicker where supported (Save / Save as with a remembered directory), navigator.share({file): Not a second proposal: judged in this packet as the scouted blocks file.save-picker and file.share-sheet."
+  },
+  {
+   "id": "r61",
+   "pattern": "off-catalogue",
+   "reason": "evidence-thin",
+   "because": "Survey v6 (Let a result row be dragged out of the window to the desktop or another app (dragstart with DownloadURL / a File), match): Judged as the scouted block file.drag-out, which cannot be adopted: browser support for dragging a blob out of Lathe's window was not confirmed from the source opened."
+  },
+  {
+   "id": "r62",
+   "pattern": "off-catalogue",
+   "reason": "conflict",
+   "because": "Survey v9 (Installed desktop window: display_override window-controls-overlay, with the bar becoming the draggable title bar (app-r): Not a second proposal: judged in this packet as the scouted block pwa.window-controls-overlay."
+  },
+  {
+   "id": "r63",
+   "pattern": "off-catalogue",
+   "reason": "conflict",
+   "because": "Survey v39 (Stage zooms and pans: pinch and two-finger pan on touch, wheel/trackpad and +/-/0 keys on desktop, with a zoom readout, ): Not a second proposal: judged in this packet as the scouted block gesture.stage-zoom-pan."
+  },
+  {
+   "id": "r64",
+   "pattern": "start.contextual-tips",
+   "surface": "s0",
+   "reason": "cost-exceeds-gain",
+   "because": "A Lathe tool is one drop area, a few controls and one button; tips would explain what the labels already say."
+  },
+  {
+   "id": "r65",
+   "pattern": "search.autocomplete",
+   "surface": "s19",
+   "reason": "cost-exceeds-gain",
+   "because": "Lathe has 92 tools and both the home filter and the palette already show matching tools as you type; query suggestions would be a second list over the same small set."
+  },
+  {
+   "id": "r66",
+   "pattern": "search.scope",
+   "surface": "s19",
+   "reason": "cost-exceeds-gain",
+   "because": "Lathe searches one kind of thing, its tools; the field already says 'Find a tool'."
+  },
+  {
+   "id": "r67",
+   "pattern": "nav.bottom-tabs",
+   "surface": "s102",
+   "reason": "conflict",
+   "because": "Lathe's tool screens need the bottom edge for the action bar, and the product has one top-level place, the workbench, with 92 tools beneath it; a tab bar would invent destinations. The phone equivalent of the rail is a back-to-workbench control and Find in the bar."
+  },
+  {
+   "id": "r68",
+   "pattern": "file.drag-out",
+   "surface": "s43",
+   "reason": "evidence-thin",
+   "because": "Browser support for dragging a blob out of Lathe's window was not confirmed from the source opened, and Save covers the need."
+  },
+  {
+   "id": "r69",
+   "pattern": "viz.length-position",
+   "surface": "s59",
+   "reason": "no-surface",
+   "because": "The canvas the scan read as a chart is Lathe's decorative lathe spindle; the product draws no quantities."
+  },
+  {
+   "id": "r70",
+   "pattern": "viz.table-access",
+   "surface": "s59",
+   "reason": "no-surface",
+   "because": "The only canvas on Lathe's home is the decorative spindle, already aria-hidden."
+  },
+  {
+   "id": "r71",
+   "pattern": "form.validation-timing",
+   "surface": "s475",
+   "reason": "evidence-thin",
+   "because": "Lathe's settings are sliders, selects and toggles with no invalid state; the one typed value, a colour hex, already reverts when malformed."
+  },
+  {
+   "id": "r72",
+   "pattern": "form.focus-first-error",
+   "surface": "s475",
+   "reason": "evidence-thin",
+   "because": "Lathe's settings panel has no validation that can fail on submit; where a step is missing (no signature drawn) it already says so beside the action."
+  },
+  {
+   "id": "r73",
+   "pattern": "nav.back-restores",
+   "surface": "s0",
+   "reason": "evidence-thin",
+   "because": "Whether Lathe's pages are restored from the back/forward cache could not be tested under browser automation; the state that was seen to be lost is covered by nav.url-as-state."
+  },
+  {
+   "id": "r74",
+   "pattern": "load.wait-ladder",
+   "surface": "s158",
+   "reason": "evidence-thin",
+   "because": "The only held load was Lathe's palette index, which shows nothing by design; job waits already use a determinate meter with Cancel."
+  },
+  {
+   "id": "r75",
+   "pattern": "load.stale-while-revalidate",
+   "surface": "s158",
+   "reason": "no-surface",
+   "because": "Lathe has no server data to go stale; pages are static and files stay in the tab."
+  },
+  {
+   "id": "r76",
+   "pattern": "pwa.badging",
+   "surface": "s0",
+   "reason": "cost-exceeds-gain",
+   "because": "Lathe has nothing unread or pending to count; the one use, a flag when a hidden job finishes, is covered under load.long-job-survives."
+  },
+  {
+   "id": "r77",
+   "pattern": "overlay.message-routing",
+   "surface": "s78",
+   "reason": "cost-exceeds-gain",
+   "because": "Lathe has no toasts; every message is already inline in the panel or the bar's status pill, so there is no routing to fix."
+  },
+  {
+   "id": "r78",
+   "pattern": "overlay.back-closes",
+   "surface": "s77",
+   "reason": "evidence-thin",
+   "because": "Lathe's palette and camera view are native modal dialogs and their behaviour under a phone's back gesture was not tested on a device in this review."
+  },
+  {
+   "id": "r79",
+   "pattern": "list.keyboard-navigation",
+   "surface": "s44",
+   "reason": "native-does-it",
+   "because": "Lathe's home and rail lists are plain links reached by Tab, and the palette already moves an active-descendant cursor with the arrow keys."
+  },
+  {
+   "id": "r80",
+   "pattern": "fl.velocity-tilt",
+   "surface": "s89",
+   "reason": "register",
+   "because": "Lathe's balanced register allows one flourish and the home spindle already holds it; the photo editor's sliders are also precise readouts, which the block excludes."
+  },
+  {
+   "id": "r81",
+   "pattern": "fl.particle-burst",
+   "surface": "s168",
+   "reason": "no-surface",
+   "because": "Lathe's checkboxes are settings toggles such as 'keep bookmarks', not completed tasks; there is nothing to celebrate on them."
+  },
+  {
+   "id": "r82",
+   "pattern": "layout.container-queries",
+   "surface": "s0",
+   "reason": "refuted",
+   "because": "Avoid holds: the bench only ever lives in the one main column and the rail's presence is itself set by a viewport query (global.css:81, 1180px; bench at 940px), with no user-collapsible rail or resizable pane, so viewport queries already determine its width and the Verify scenario does not exist."
+  },
+  {
+   "id": "r83",
+   "pattern": "form.customizable-select",
+   "surface": "s100",
+   "reason": "refuted",
+   "because": "Fit does not match: workbench.ts:53 renders plain native <select>, not a custom listbox, so base-select only restyles in Chromium; the segmented-control half is a different pattern that should be proposed on its own."
+  },
+  {
+   "id": "r84",
+   "pattern": "nav.large-title-collapse",
+   "surface": "s105",
+   "reason": "refuted",
+   "because": "Avoid holds: a tool page is a dense detail screen, several tool names exceed 15 characters, and the 390px bar is already full (menu, brand, Find a tool, status), while the sticky stage rule (global.css:358) already reclaims the space once the head scrolls off."
+  },
+  {
+   "id": "r85",
+   "pattern": "overlay.sheet-detents",
+   "surface": "s468",
+   "reason": "refuted",
+   "because": "The product already keeps the photo pinned while sliders scroll under it at phone width (global.css:355-360, .stage:has(.frame) sticky), and the panel is an 11-slider long form, which the Avoid excludes from sheets."
+  },
+  {
+   "id": "r86",
+   "pattern": "start.sample-data",
+   "surface": "s0",
+   "reason": "refuted",
+   "because": "Avoid holds: visitors arrive from a search with their own file and the first action is a drop that takes seconds, so a sample delays the real thing and adds bundled assets to every tool."
+  }
+ ]
+}

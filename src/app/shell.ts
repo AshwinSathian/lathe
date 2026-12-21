@@ -1,55 +1,69 @@
 import { clearStash, stash } from "./client";
 import { hevcConfig } from "../engine/heif";
+import { rank, type Entry } from "./search";
 
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s);
-type Entry = { id: string; name: string; kind: string; group: string; blurb: string; accepts: string };
 let index: Promise<Entry[]>;
-const list = () => (index ??= fetch("/tools.json").then((r) => r.json()).catch((e) => { index = undefined; throw e; }));
+const list = () => (index ??= fetch("/tools.json").then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).catch((e) => { index = undefined; throw e; }));
+const KIND: Record<string, string> = { image: "Images", pdf: "PDF", video: "Video" };
 
 // A file handed between tools is stored only for the navigation. Anything left from an interrupted one is removed here.
 // A page prerendered on hover waits until it is shown, so it cannot clear a hand-over the current page is still writing.
 const whenShown = (fn: () => void) => ((document as any).prerendering ? document.addEventListener("prerenderingchange", fn, { once: true }) : fn());
 if (!new URLSearchParams(location.search).has("with")) whenShown(() => clearStash().catch(() => { /* Storage may be unavailable, and then nothing was stored. */ }));
 
-// Earlier versions stored typed text with settings. Anything in the old format is deleted.
-try { for (const k of Object.keys(localStorage)) if (k.startsWith("lathe:") && !/^lathe:((model|settings):|recent$)/.test(k)) localStorage.removeItem(k); } catch { /* Private windows can refuse storage. */ }
+// Only these keys are kept: model consent, chosen settings, recent tool names, the sidebar width and scroll offset, and a dismissed install offer.
+// Earlier versions stored typed text with settings; anything else is deleted.
+try { for (const k of Object.keys(localStorage)) if (k.startsWith("lathe:") && !/^lathe:((model|settings):|(recent|rail|rail-y|install)$)/.test(k)) localStorage.removeItem(k); } catch { /* Private windows can refuse storage. */ }
 
-// Command palette
+// The finder. With no query it lists recent tools, then every tool by kind, so on a phone it is also the tool switcher.
 const dlg = $<HTMLDialogElement>("dialog.palette"), input = dlg.querySelector("input"), ul = dlg.querySelector("ul");
-let hits: Entry[] = [], sel = 0;
+let hits: Entry[] = [], sel = 0, scope = "", searching: Promise<void> = Promise.resolve();
 const glyph = (group: string) => { const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), use = document.createElementNS(NS, "use"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("class", "ico"); use.setAttribute("href", `#g-${group.toLowerCase()}`); svg.append(use); return svg; };
-const score = (t: Entry, q: string) => {
-  const name = t.name.toLowerCase(), id = t.id.replace(/-/g, " "), hay = `${name} ${id} ${t.blurb.toLowerCase()} ${t.group.toLowerCase()}`, words = q.split(/\s+/).filter(Boolean);
-  if (!words.every((w) => hay.includes(w))) return 0;
-  return (name === q || id === q ? 100 : 0) + (name.startsWith(q) ? 40 : 0) + words.reduce((a, w) => a + (name.includes(w) || id.includes(w) ? 10 : 1), 0) - name.length / 40;
-};
-const draw = () => {
-  ul.replaceChildren(...hits.map((t, i) => {
-    const li = document.createElement("li"), a = document.createElement("a"), s = document.createElement("small");
-    li.role = "none"; a.id = `palette-${i}`; a.role = "option"; a.setAttribute("aria-selected", String(i === sel));
-    a.href = `/${t.id}`; a.tabIndex = -1; a.className = t.kind; a.append(glyph(t.group), Object.assign(document.createElement("span"), { textContent: t.name })); s.textContent = `${({ pdf: "PDF", video: "Video" } as Record<string, string>)[t.kind] ?? "Images"}, ${t.group}`; a.append(s); li.append(a); return li;
-  }));
+const note = (text: string, action?: [string, () => void]) => { const li = document.createElement("li"); li.className = "none"; li.role = "presentation"; li.append(Object.assign(document.createElement("p"), { textContent: text })); if (action) { const b = Object.assign(document.createElement("button"), { type: "button", className: "btn alt small", textContent: action[0] }); b.onclick = action[1]; li.append(b); } return li; };
+const draw = (sections?: [string, Entry[]][]) => {
+  const groups = sections ?? [["", hits]];
+  let i = 0;
+  ul.replaceChildren(...groups.flatMap(([title, items]) => [...(title ? [Object.assign(document.createElement("li"), { className: "sect", role: "presentation", textContent: title })] : []), ...items.map((t) => {
+    const li = document.createElement("li"), a = document.createElement("a"), s = document.createElement("small"), n = i++;
+    li.role = "none"; a.id = `palette-${n}`; a.role = "option"; a.setAttribute("aria-selected", String(n === sel)); a.dataset.tool = "";
+    a.href = `/${t.id}`; a.tabIndex = -1; a.className = t.kind; a.append(glyph(t.group), Object.assign(document.createElement("span"), { textContent: t.name })); s.textContent = `${KIND[t.kind] ?? "Images"}, ${t.group}`; a.append(s); li.append(a); return li;
+  })]));
   if (hits.length) input.setAttribute("aria-activedescendant", `palette-${sel}`); else input.removeAttribute("aria-activedescendant");
-  ul.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });
 };
-const search = async () => {
-  const q = input.value.trim().toLowerCase(), all = await list().catch(() => [] as Entry[]);
-  hits = q ? all.map((t) => [t, score(t, q)] as const).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 30).map((x) => x[0]) : [...recent().map((id) => all.find((t) => t.id === id)).filter(Boolean), ...all].filter((t, i, a) => a.indexOf(t) === i).slice(0, 12);
-  sel = 0; draw();
+const select = (n: number) => { sel = n; ul.querySelectorAll("[role=option]").forEach((a, i) => a.setAttribute("aria-selected", String(i === sel))); input.setAttribute("aria-activedescendant", `palette-${sel}`); ul.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" }); };
+const search = () => (searching = find());
+const find = async () => {
+  const q = input.value.trim();
+  let all: Entry[];
+  try { all = await list(); } catch { hits = []; ul.replaceChildren(note("The tool list could not be loaded.", ["Try again", search])); return; }
+  sel = 0;
+  if (q) {
+    hits = rank(all, q).slice(0, 30);
+    if (hits.length) draw(); else ul.replaceChildren(note(`No tool matches “${q}”. Try a format, like “heic”, or a task, like “merge”.`));
+    return;
+  }
+  const pool = scope ? all.filter((t) => t.kind === scope) : all, mine = scope ? [] : recent().map((id) => all.find((t) => t.id === id)).filter(Boolean);
+  const sections: [string, Entry[]][] = [...(mine.length ? [["Recent", mine] as [string, Entry[]]] : []), ...Object.keys(KIND).map((k) => [KIND[k], pool.filter((t) => t.kind === k && !mine.includes(t))] as [string, Entry[]]).filter(([, l]) => l.length)];
+  hits = sections.flatMap(([, l]) => l); draw(sections);
 };
-const openPalette = (q = "") => { input.value = q; dlg.showModal(); search(); };
+const openPalette = (q = "", kind = "", fromKeyboard = false) => { input.value = q; scope = kind; dlg.classList.toggle("instant", fromKeyboard); dlg.showModal(); search(); };
 // A search from the address bar or a search engine arrives as ?q=, and opens the finder with that query.
 const asked = new URLSearchParams(location.search).get("q");
 if (asked) whenShown(() => { openPalette(asked.slice(0, 80)); history.replaceState(null, "", location.pathname + location.hash); });
-input.addEventListener("input", search);
+input.addEventListener("input", () => { scope = ""; search(); });
 input.addEventListener("keydown", (e) => {
-  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); sel = (sel + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % (hits.length || 1); draw(); }
-  if (e.key === "Enter" && hits[sel]) location.href = `/${hits[sel].id}`;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); select((sel + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % (hits.length || 1)); }
+  // Opening goes through the link itself, so an open file is carried along exactly as a click would carry it.
+  // Enter typed before the list for the latest keystroke is drawn waits for it, so it never opens the previous query's first hit.
+  if (e.key === "Enter") { e.preventDefault(); searching.then(() => { if (hits[sel]) ul.querySelector<HTMLAnchorElement>(`#palette-${sel}`)?.click(); }); }
 });
 dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
-document.querySelectorAll("[data-palette]").forEach((b) => b.addEventListener("click", () => openPalette()));
-addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); dlg.open ? dlg.close() : openPalette(); } });
-if (/Win|Linux/.test(navigator.platform)) document.querySelectorAll("kbd").forEach((k) => (k.textContent = "Ctrl K"));
+dlg.querySelector<HTMLButtonElement>(".pal-close").onclick = () => dlg.close();
+document.querySelectorAll<HTMLElement>("[data-palette], [data-find-kind]").forEach((b) => b.addEventListener("click", () => openPalette("", b.dataset.findKind ?? "")));
+addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); dlg.open ? dlg.close() : openPalette("", "", true); } });
+// Only the finder's own hint names the modifier key. Every other key cap is the same on every system.
+if (!/Mac|iPhone|iPad/.test(navigator.platform)) document.querySelectorAll("kbd[data-mod]").forEach((k) => (k.textContent = "Ctrl K"));
 if ("serviceWorker" in navigator && !import.meta.env.DEV) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => { /* Offline support is optional. A navigation can also abort registration. */ }));
 
 // Home: the spindle, and routing a dropped file to the right tools
@@ -133,32 +147,37 @@ in vec2 p; out vec2 v; void main(){ v=p*.5+.5; gl_Position=vec4(p,0,1); }`;
 // Recently opened tools. Only tool names are kept, never a file or anything typed.
 function recent(): string[] { try { const r = JSON.parse(localStorage.getItem("lathe:recent") ?? "[]"); return Array.isArray(r) ? r.filter((x) => typeof x === "string").slice(0, 8) : []; } catch { return []; } }
 const benchTool = $("#bench")?.dataset.tool;
-if (benchTool) try { const id = JSON.parse(benchTool).id as string; localStorage.setItem("lathe:recent", JSON.stringify([id, ...recent().filter((x) => x !== id)].slice(0, 8))); } catch { /* Recent tools just will not show. */ }
+// Recorded only once the page is shown: a tool prerendered because the pointer passed over its link was not opened.
+if (benchTool) whenShown(() => { try { const id = JSON.parse(benchTool).id as string; localStorage.setItem("lathe:recent", JSON.stringify([id, ...recent().filter((x) => x !== id)].slice(0, 8))); } catch { /* Recent tools just will not show. */ } });
 const recentHosts = [$("#recent"), $(".rail-recent")].filter(Boolean);
 if (recentHosts.length && recent().length) list().then((all) => {
   const here = benchTool ? JSON.parse(benchTool).id : "";
-  const items = recent().filter((id) => id !== here).map((id) => all.find((t) => t.id === id)).filter(Boolean).slice(0, 6);
+  const items = recent().filter((id) => id !== here).map((id) => all.find((t) => t.id === id)).filter(Boolean).slice(0, 4);
   if (!items.length) return;
   for (const host of recentHosts) {
     const rail = host.classList.contains("rail-recent");
     host.querySelector("ul").replaceChildren(...items.map((t) => {
-      const li = document.createElement("li"), a = document.createElement("a"); a.href = `/${t.id}`;
-      if (rail) a.textContent = t.name;
-      else { a.className = `tile ${t.kind}`; const i = document.createElement("span"), x = document.createElement("span"), b = document.createElement("b"), m = document.createElement("small"); i.className = "tile-ico"; i.append(glyph(t.group)); x.className = "tile-t"; b.textContent = t.name; m.textContent = t.kind === "pdf" ? `PDF, ${t.group}` : `Images, ${t.group}`; x.append(b, m); a.append(i, x); }
+      const li = document.createElement("li"), a = document.createElement("a"); a.href = `/${t.id}`; a.dataset.tool = "";
+      if (rail) a.append(Object.assign(document.createElement("span"), { textContent: t.name }));
+      else { a.className = `tile ${t.kind}`; const i = document.createElement("span"), x = document.createElement("span"), b = document.createElement("b"), m = document.createElement("small"); i.className = "tile-ico"; i.append(glyph(t.group)); x.className = "tile-t"; b.textContent = t.name; m.textContent = `${KIND[t.kind] ?? "Images"}, ${t.group}`; x.append(b, m); a.append(i, x); }
       li.append(a); return li;
     }));
     host.hidden = false;
   }
 }).catch(() => { /* The list is optional. */ });
 
-// The rail is always in view on a wide screen. On a narrower one it slides over the page from the menu button.
-const railBtn = $<HTMLButtonElement>(".railbtn"), rail = $("#rail");
+// The sidebar button: on a wide window it narrows the sidebar to icons; on a phone, where there is no sidebar, it opens the tool switcher.
+const railBtn = $<HTMLButtonElement>(".railbtn"), rail = $("#rail"), narrow = matchMedia("(max-width: 940px)");
 if (railBtn && rail) {
-  const set = (on: boolean) => { document.body.classList.toggle("rail-open", on); railBtn.setAttribute("aria-expanded", String(on)); railBtn.setAttribute("aria-label", on ? "Hide tools" : "Show tools"); if (on) rail.querySelector<HTMLElement>("a")?.focus(); };
-  railBtn.onclick = () => set(!document.body.classList.contains("rail-open"));
-  addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("rail-open")) { set(false); railBtn.focus(); } });
-  document.addEventListener("click", (e) => { if (document.body.classList.contains("rail-open") && !rail.contains(e.target as Node) && !railBtn.contains(e.target as Node)) set(false); });
-  rail.querySelector("[aria-current=page]")?.scrollIntoView({ block: "center" });
+  const setMin = (on: boolean) => { document.body.classList.toggle("rail-min", on); try { on ? localStorage.setItem("lathe:rail", "min") : localStorage.removeItem("lathe:rail"); } catch { /* Not remembered. */ } };
+  const label = () => { railBtn.ariaLabel = narrow.matches ? "Tools" : document.body.classList.contains("rail-min") ? "Show sidebar" : "Hide sidebar"; railBtn.toggleAttribute("aria-expanded", false); if (!narrow.matches) railBtn.setAttribute("aria-expanded", String(!document.body.classList.contains("rail-min"))); };
+  railBtn.onclick = () => { if (narrow.matches) openPalette(); else { setMin(!document.body.classList.contains("rail-min")); label(); } };
+  narrow.addEventListener("change", label); label();
+  // A group clicked in the narrow sidebar opens the sidebar out, so its tools can be read.
+  rail.addEventListener("click", (e) => { if (document.body.classList.contains("rail-min") && (e.target as Element).closest("summary")) { setMin(false); label(); } });
+  // The current tool is brought into view only when the restored position does not already show it.
+  const cur = rail.querySelector<HTMLElement>("[aria-current=page]");
+  if (cur) { const r = cur.getBoundingClientRect(), b = rail.getBoundingClientRect(); if (r.top < b.top || r.bottom > b.bottom) cur.scrollIntoView({ block: "center" }); }
 }
 
 // The status in the bar says where the work happens, and notices when the network goes.
@@ -166,38 +185,25 @@ const status = $("#status span");
 const net = () => { status.textContent = navigator.onLine ? "On this device" : "Offline, on this device"; $("#status").classList.toggle("off", !navigator.onLine); };
 addEventListener("online", net); addEventListener("offline", net); net();
 
-// Home: the library filter, the kind switch, and the "/" shortcut.
-const filter = $<HTMLInputElement>("#lib-filter");
-if (filter) {
-  let kind = "";
-  const apply = () => {
-    const words = filter.value.trim().toLowerCase().split(/\s+/).filter(Boolean); let shown = 0;
-    document.querySelectorAll<HTMLElement>(".library .kind").forEach((k) => {
-      const kindOk = !kind || k.dataset.kind === kind; let inKind = 0;
-      k.querySelectorAll<HTMLElement>(".group").forEach((g) => {
-        let n = 0; g.querySelectorAll<HTMLElement>(".tile").forEach((t) => { const ok = kindOk && words.every((w) => t.dataset.find.includes(w)); t.parentElement.hidden = !ok; n += +ok; });
-        g.hidden = !n; inKind += n;
-      });
-      k.hidden = !inKind; shown += inKind;
-    });
-    $(".lib-empty").hidden = shown > 0;
-  };
-  filter.addEventListener("input", apply);
-  filter.addEventListener("keydown", (e) => { if (e.key === "Enter") { const first = document.querySelector<HTMLAnchorElement>(".library li:not([hidden]) .tile"); if (first) location.href = first.href; } if (e.key === "Escape") { filter.value = ""; apply(); filter.blur(); } });
-  document.querySelectorAll<HTMLButtonElement>(".library .seg button").forEach((b) => (b.onclick = () => { kind = b.dataset.kind; document.querySelectorAll(".library .seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); apply(); }));
-  addEventListener("keydown", (e) => { if (e.key === "/" && !(e.target as Element).closest?.("input, textarea, select, [contenteditable]") && !dlg.open) { e.preventDefault(); filter.focus(); filter.scrollIntoView({ block: "center", behavior: "smooth" }); } });
-}
-
-// A light follows the pointer across tiles, panels and the bay. One listener sets the position on whatever is under it.
-addEventListener("pointermove", (e) => { const n = (e.target as Element)?.closest?.<HTMLElement>(".tile, .bay, .caps li"); if (!n) return; const b = n.getBoundingClientRect(); n.style.setProperty("--mx", `${e.clientX - b.left}px`); n.style.setProperty("--my", `${e.clientY - b.top}px`); }, { passive: true });
-
-// Home: what this browser can do, checked here rather than claimed.
-const caps = $(".caps");
-if (caps) {
-  const put = (k: string, text: string, ok: boolean) => { const li = caps.querySelector<HTMLElement>(`[data-cap=${k}]`); li.querySelector("span").textContent = text; li.dataset.ok = String(ok); };
+// The status popover: what this browser can do, checked when it is first opened rather than claimed.
+const device = $("#device");
+device?.addEventListener("toggle", () => {
+  if (device.dataset.checked) return; device.dataset.checked = "1";
+  const caps = device.querySelector(".caps"), put = (k: string, text: string, ok: boolean) => { const li = caps.querySelector<HTMLElement>(`[data-cap=${k}]`); li.querySelector("span").textContent = text; li.dataset.ok = String(ok); };
   const cores = navigator.hardwareConcurrency;
-  put("cores", cores ? `${cores} logical cores. Engines run in background workers, so the page stays responsive.` : "Engines run in background workers, so the page stays responsive.", true);
+  put("cores", cores ? `${cores} logical cores. Engines run in background workers, so the window stays responsive.` : "Engines run in background workers, so the window stays responsive.", true);
   (async () => { try { return !!(await (navigator as any).gpu?.requestAdapter()); } catch { return false; } })().then((gpu) => put("gpu", gpu ? "WebGPU is available, so models run on your graphics chip." : "No WebGPU here, so models run on the processor. They work, more slowly.", gpu));
   (typeof VideoEncoder === "undefined" ? Promise.resolve(false) : VideoEncoder.isConfigSupported(hevcConfig(1280, 720, 80)).then((r) => !!r.supported, () => false)).then((ok) => put("hevc", ok ? "This browser has an HEVC encoder, so Lathe can write HEIC." : "No HEVC encoder in this browser, so HEIC can be opened but not saved.", ok));
   (navigator.storage?.estimate?.() ?? Promise.reject()).then((e) => { const free = (e.quota - e.usage) / 1073741824; put("disk", free >= 1 ? `About ${Math.floor(free)} GB free for models, which download once and stay cached.` : `About ${Math.round(free * 1024)} MB free for models. The largest needs about 141 MB.`, free > 0.3); }, () => put("disk", "Models download once, after you agree, and stay cached.", true));
-}
+});
+
+// Installing is offered once Lathe has been used for more than one tool, in the sidebar's foot, and never again once dismissed.
+const install = $<HTMLButtonElement>(".rail .install");
+let deferred: any = null;
+addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault(); deferred = e;
+  let dismissed = false; try { dismissed = localStorage.getItem("lathe:install") === "no"; } catch { /* Offer anyway. */ }
+  if (install && !dismissed && recent().length >= 2) install.hidden = false;
+});
+if (install) install.onclick = async () => { if (!deferred) return; deferred.prompt(); const { outcome } = await deferred.userChoice; deferred = null; install.hidden = true; if (outcome !== "accepted") try { localStorage.setItem("lathe:install", "no"); } catch { /* Offered again later. */ } };
+addEventListener("appinstalled", () => { if (install) install.hidden = true; });

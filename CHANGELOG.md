@@ -4,6 +4,38 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-21
+
+### Changed
+
+- Lathe is laid out as an application window. On a computer: a toolbar, a sidebar of every tool, the file in the middle and the settings on the right, with the action button pinned at the bottom of the settings. On a phone: the file on top, the settings below and the action at the bottom edge, under your thumb. Only the panes scroll, so the action button and the file never leave the screen
+- Switching tools keeps your file. Open a photo in the photo editor, pick Crop image, and the photo is already there. The file is passed in the same encrypted hand-off results use, and deleted when it arrives
+- Switching tools does not flash or animate: the old screen stays until the new one is ready
+- The home page is a launcher: a drop target, your recent tools and the common tools for images, PDF and video, in one screen. The full list is in the sidebar and the finder
+- On a phone the menu button opens the finder as a full-screen tool switcher, with recent tools first. It replaces the drawer, which did not block the page behind it
+- The finder forgives typing slips and understands tasks: "comress", "join pdf", "make smaller" and "bg remove" all find their tool. When nothing matches it says so, and when the tool list cannot load it offers to try again
+- A new look: steel greys with brass for the one thing in motion, the system font for controls, flat panes and no grain, glass or glow. Controls are 44 px tall on touch screens, and text inputs are 16 px there, so iPhones do not zoom in
+- The "On this device" status opens what this device can do (WebGPU, HEIC export, cores, model space), which used to fill a section of the home page
+- Each tool's description, facts and questions sit below the window in a browser tab. In the installed app they open from the info button beside the tool's name
+- Installed on a Chromium desktop, the toolbar becomes the window's title bar. The installed app on phones keeps clear of the notch and the home indicator
+
+### Added
+
+- Save as…, Share and Copy beside Download, wherever the browser supports them
+- Files can be put in order before merging, and a removed file can be put back with Undo
+- Under the action button: what is missing before it can run, and its keyboard shortcut
+- A job that finishes while the tab is in the background says so in the tab's title
+- The sidebar can be narrowed to icons, and keeps its scroll position between tools
+- Install Lathe appears in the sidebar after you have used two tools, where the browser can install it
+
+### Fixed
+
+- Search placeholders met contrast only in one theme
+- A focused tool on the home page could be hidden under its sticky header
+- Pages scrolled sideways at 200% text size on a phone
+- On Windows and Linux every key cap was relabelled "Ctrl K", not only the finder's
+- A file the tool cannot open is now named in the message
+
 ## [1.2.1] - 2026-12-08
 
 ### Changed

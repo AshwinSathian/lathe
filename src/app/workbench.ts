@@ -88,7 +88,8 @@ const msg = el("div", { "aria-live": "polite" });
 const notice = el("div", { className: "notice ok", "aria-live": "polite", hidden: true });
 const results = el("div", { className: "results" });
 const consent = tool.model ? el("div", { className: "consent" }, el("span", { textContent: `This tool runs ${tool.model.name} on your device. The first use downloads about ${tool.model.size}. Your file is not sent anywhere.` })) : null;
-panel.append(live, extra, controlsHost);
+const settings = el("div", { className: "settings" }, extra, controlsHost);
+panel.append(live, settings);
 announcer.say = (m) => say(m);
 // Present from the start, so the panel does not shift under the pointer when the image finishes opening.
 const addRegion = el("button", { className: "btn alt small addmark", type: "button", textContent: "Add box", disabled: true });
@@ -132,7 +133,13 @@ if (ranges.length >= 4) {
   controlsHost.append(reset);
 }
 if (consent) panel.append(consent);
-panel.append(go, prog, notice, msg, results);
+// Under the action: what is missing while it cannot run, and its shortcut where there is a keyboard.
+const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl ";
+const runHint = el("p", { className: "hint" });
+const drawHint = () => { const need = !tool.noInput && files.length < (tool.min ?? 1); runHint.textContent = need ? ((tool.min ?? 1) > 1 && files.length ? `Add ${(tool.min ?? 1) - files.length} more to start` : "Add a file to start") : go.disabled ? "" : `${mod}↵ runs it`; if (need) delete runHint.dataset.key; else runHint.dataset.key = ""; };
+new MutationObserver(drawHint).observe(go, { attributes: true, attributeFilter: ["disabled"] });
+panel.append(go, runHint, prog, notice, msg, results);
+drawHint();
 // Any change to a setting makes a finished result out of date.
 for (const type of ["input", "change"]) panel.addEventListener(type, () => markStale());
 if (tool.model) { try { consented = localStorage.getItem(`lathe:model:${tool.model.name}`) === "1"; } catch { /* Ask again next time. */ } if (consented) consent.hidden = true; else go.textContent = `Download model and run`; }
@@ -170,22 +177,40 @@ function drawTray() {
     const x = el("button", { className: "x", type: "button", "aria-label": `Remove ${f.name}`, textContent: "×" });
     x.onclick = () => {
       if (busy) return setNotice(WAIT);
-      files.splice(i, 1); current = Math.min(current, files.length - 1); afterFilesChanged();
+      const [gone] = files.splice(i, 1); current = Math.min(current, files.length - 1); afterFilesChanged();
       tray?.querySelectorAll<HTMLElement>("button.x")[Math.min(i, files.length - 1)]?.focus();
+      if (gone && tray) offerUndo(gone, i);
     };
+    // Order matters when files are joined, so each can move a place either way.
+    const move = (d: -1 | 1) => { const b = el("button", { className: "mv", type: "button", textContent: d < 0 ? "‹" : "›", "aria-label": `Move ${f.name} ${d < 0 ? "earlier" : "later"}`, disabled: i + d < 0 || i + d >= files.length }); b.onclick = () => {
+      if (busy) return setNotice(WAIT);
+      [files[i], files[i + d]] = [files[i + d], files[i]]; if (current === i) current = i + d; else if (current === i + d) current = i;
+      drawTray(); markStale(); say(`${f.name} moved to position ${i + d + 1} of ${files.length}.`);
+      const mv = [...tray.querySelectorAll(".item")[i + d]?.querySelectorAll<HTMLButtonElement>(".mv") ?? []]; (d < 0 ? mv : mv.reverse()).find((m) => !m.disabled)?.focus();
+    }; return b; };
     const b = el("button", { className: "file", type: "button", title: `${f.name}, ${fmtSize(f.size)}`, "aria-current": String(i === current) }, el("span", { className: "fname", textContent: f.name }));
     b.onclick = () => { current = i; drawTray(); showCurrent(); tray.querySelectorAll<HTMLElement>("button.file")[i]?.focus(); };
-    return el("span", { className: "item" }, b, x);
+    // Editors keep their own order (pages, marks) keyed by file position, so only plain batch tools reorder here.
+    return el("span", { className: "item" }, ...(tool.multi && !tool.editor && files.length > 1 ? [move(-1), b, move(1)] : [b]), x);
   }));
   if (tool.multi) tray.append(el("label", { className: "add" }, "Add more", picker("Add more files")));
+  if (files.reduce((n, f) => n + f.size, 0) > CARRY_LIMIT) tray.append(el("span", { className: "toolarge", textContent: "Too large to take to another tool" }));
 }
 
+let undoTimer = 0;
+function offerUndo(f: In, at: number) {
+  clearTimeout(undoTimer);
+  const u = el("button", { className: "btn alt small undo", type: "button", textContent: `Undo remove ${f.name}` });
+  u.onclick = () => { clearTimeout(undoTimer); if (busy) return setNotice(WAIT); files.splice(Math.min(at, files.length), 0, f); current = Math.min(at, files.length - 1); afterFilesChanged(); say(`${f.name} is back.`); };
+  if (!files.length) return; // An empty tool resets to the drop target; choosing the file again is as quick.
+  tray.append(u); undoTimer = window.setTimeout(() => u.remove(), 8000);
+}
 const WAIT = "Wait for this run to finish, or cancel it, before changing files.";
 const listNames = (l: File[]) => l.slice(0, 4).map((f) => f.name).join(", ") + (l.length > 4 ? ` and ${l.length - 4} more` : "");
 async function addFiles(list: File[]) {
   if (busy) return setNotice(WAIT);
   const accepted = list.filter(okFile);
-  if (list.length && !accepted.length) return showError(tool.noun ? `This tool takes ${tool.noun}s (${tool.accepts.replace(/,/g, ", ")}).` : tool.kind === "pdf" && !tool.accepts.includes("image") ? "This tool takes PDF files." : "That file type is not supported here.");
+  if (list.length && !accepted.length) return showError(`${listNames(list)} cannot be opened here. ` + (tool.noun ? `This tool takes ${tool.noun}s (${tool.accepts.replace(/,/g, ", ")}).` : tool.kind === "pdf" && !tool.accepts.includes("image") ? "This tool takes PDF files." : "That file type is not supported here."));
   clearMsg();
   const used = tool.multi ? accepted : accepted.slice(0, 1), ignored = list.filter((f) => !used.includes(f));
   setNotice(ignored.length ? `Not added: ${listNames(ignored)}. ${tool.multi ? "This tool cannot use them." : "This tool works on one file at a time."}` : "");
@@ -529,6 +554,8 @@ async function run() {
     else showError((e as Error).message);
   }
   busy = false; go.disabled = !ready(); prog.classList.remove("on");
+  // A long job that finishes in a background tab says so in the tab's title until the person comes back.
+  if (document.hidden) { const was = document.title; document.title = `${msg.textContent ? "Stopped" : "Done"}: ${was}`; document.addEventListener("visibilitychange", () => (document.title = was), { once: true }); }
   if (changedDuringRun) { changedDuringRun = false; markStale(); schedulePreview(); }
 }
 go.onclick = run;
@@ -546,6 +573,7 @@ function drawResults(ms: number) {
     if (o.note) { if (small.childNodes.length) small.append(". "); small.append(o.note); }
     const row = el("div", { className: "res" }, el("b", { textContent: o.name }), small);
     if (o.url) row.append(el("a", { className: "btn small", href: o.url, download: o.name, textContent: "Download" }));
+    if (o.bytes && outs.length === 1) { const more = sendOn(o); if (more.childNodes.length) row.append(more); }
     results.append(row);
     if (o.findings) results.append(findingsList(o));
   });
@@ -580,6 +608,19 @@ function drawResults(ms: number) {
   }
 }
 
+/** Other ways out for a finished file, each offered only where this browser has it: a save dialog, the system share sheet, the clipboard. */
+function sendOn(o: Out) {
+  const file = () => new File([o.bytes as BlobPart], o.name, { type: o.type || "application/octet-stream" });
+  const more = el("div", { className: "more" });
+  const btn = (label: string, act: (b: HTMLButtonElement) => Promise<unknown>) => { const b = el("button", { className: "btn quiet small", type: "button", textContent: label }); b.onclick = () => act(b).catch((e) => { if ((e as Error)?.name !== "AbortError") setNotice(`${label.replace("…", "")} did not work here. Use Download instead.`); }); more.append(b); };
+  if ("showSaveFilePicker" in window) btn("Save as…", async () => {
+    const h = await (window as any).showSaveFilePicker({ suggestedName: o.name }); const w = await h.createWritable(); await w.write(file()); await w.close(); say(`Saved ${o.name}.`);
+  });
+  if (navigator.canShare?.({ files: [file()] })) btn("Share", () => navigator.share({ files: [file()], title: o.name }));
+  if (o.type === "image/png" && typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) btn("Copy", async (b) => { await navigator.clipboard.write([new ClipboardItem({ "image/png": file() })]); b.textContent = "Copied"; setTimeout(() => (b.textContent = "Copy"), 1000); });
+  return more;
+}
+
 const LEVELS = { fixed: "Removed", needs: "Needs you", kept: "Kept" } as const;
 const toolName = (id: string) => id.replace(/-/g, " ").replace(/\bpdf\b/, "PDF").replace(/^./, (c) => c.toUpperCase());
 /** What a check found in one file: what the copy no longer carries, and what is left to the person. */
@@ -604,6 +645,21 @@ function checkResult(o: Out) {
   };
   return b;
 }
+
+/* Moving to another tool: the open files go too, sealed in the same hand-off a result uses, and are deleted when they arrive.
+   A modified click opens a new tab as usual, and very large files stay here rather than being copied into storage. */
+const CARRY_LIMIT = 256 * 1048576;
+let carrying = false;
+document.addEventListener("click", async (e) => {
+  const a = (e.target as Element)?.closest?.<HTMLAnchorElement>("a[data-tool]");
+  if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.origin !== location.origin || a.pathname === location.pathname) return;
+  if (!files.length || busy || files.reduce((n, f) => n + f.size, 0) > CARRY_LIMIT) return;
+  e.preventDefault();
+  if (carrying) return; // A second click while sealing would interleave two hand-offs.
+  carrying = true; document.documentElement.style.cursor = "progress";
+  try { await stash(files.map((f) => new File([f.blob], f.name, { type: f.type }))); location.href = `${a.pathname}?with=files`; }
+  catch { clearStash().catch(() => {}); location.href = a.href; }
+}, true);
 
 /* Input */
 addEventListener("beforeunload", (e) => { if (busy || (boxes.length && !outs.length)) e.preventDefault(); });
