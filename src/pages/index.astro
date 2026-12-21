@@ -1,6 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
-import { tools, shelf, KINDS, KIND_NAME } from "../data/tools";
+import { tools, shelf, KINDS, KIND_NAME, PICKS } from "../data/tools";
 import { APP, SITE, WEBSITE } from "../data/site";
 const n = tools.length;
 const title = "Lathe: free image, PDF and video tools that never upload your files";
@@ -15,57 +15,37 @@ const ld = [
 const short = (s: string) => s.split(/(?<=\.)\s/)[0].replace(/\.$/, "");
 ---
 <Base title={title} description={description} jsonld={ld} app labels={[["Tools", `${n}, for images, PDFs and video`], ["Files uploaded", "None. Everything runs in your browser"]]}>
-  <div class="wrap home">
+  <div class="home">
     <section class="bay" id="bay" aria-labelledby="h-home">
-      <div class="bay-head">
-        <h1 id="h-home">Work on your files without giving them away</h1>
-        <p class="lede">{n} tools for images, PDFs and video that run on your own device. Nothing is uploaded, and there is no account to make.</p>
-      </div>
+      <h1 id="h-home">Image, PDF and video tools that never upload your files</h1>
       <label class="spindle" id="spindle">
         <canvas aria-hidden="true"></canvas>
         <span class="vh">Choose images, PDFs, documents or videos</span>
         <input id="home-input" type="file" multiple accept="image/*,application/pdf,video/*,.heic,.heif,.avif,.jxl,.tif,.tiff,.bmp,.ico,.svg,.pdf,.docx,.xlsx,.csv,.tsv,.mp4,.m4v,.mov,.mkv,.webm" />
       </label>
       <div class="dropline">
-        <span class="drop-cta"><svg class="ico" aria-hidden="true"><use href="#g-upload" /></svg><span><strong>Drop files anywhere on this page</strong>, click the spindle, or paste.</span></span>
-        <span class="formats" aria-label="Accepts images, PDF, Word and Excel files"><i>JPG</i><i>HEIC</i><i>PNG</i><i>WebP</i><i>AVIF</i><i>SVG</i><i>PDF</i><i>DOCX</i><i>XLSX</i></span>
+        <span class="drop-cta"><strong>Drop files here</strong> or paste, and Lathe suggests what to do with them.</span>
+        <label class="btn small" for="home-input">Choose files</label>
       </div>
       <div class="route" id="route" aria-live="polite"><div class="route-file" aria-hidden="true"></div><h2></h2><div class="chips"></div></div>
       <p class="drop-veil" aria-hidden="true"><span>Release to open it here. It stays on this device.</span></p>
     </section>
 
-    <section class="recent" id="recent" hidden aria-labelledby="h-recent">
-      <h2 id="h-recent">Pick up where you left off</h2>
+    <section class="shelf recent" id="recent" hidden aria-labelledby="h-recent">
+      <h2 id="h-recent">Recent</h2>
       <ul class="tiles"></ul>
     </section>
 
-    <section class="device" aria-labelledby="h-device">
-      <h2 id="h-device">What this device can do</h2>
-      <ul class="caps">
-        <li data-cap="gpu"><b>AI tools</b><span>Checking for WebGPU…</span></li>
-        <li data-cap="hevc"><b>HEIC export</b><span>Checking for an HEVC encoder…</span></li>
-        <li data-cap="cores"><b>Processor</b><span>Checking…</span></li>
-        <li data-cap="disk"><b>Model cache</b><span>Checking…</span></li>
+    {KINDS.map((kind) => <section class={`shelf ${kind}`} id={kind === "image" ? "images" : kind} aria-labelledby={`h-${kind}`}>
+      <h2 id={`h-${kind}`}>{KIND_NAME[kind]}</h2>
+      <ul class="tiles">{PICKS[kind].map((id) => tools.find((t) => t.id === id)).map((t) => <li><a class={`tile ${kind}`} href={`/${t.id}`} data-tool><span class="tile-ico">{t.run === "convert-image" ? <b aria-hidden="true">{t.id.split("-to-")[1].toUpperCase()}</b> : <svg aria-hidden="true"><use href={`#g-${t.group.toLowerCase()}`} /></svg>}</span><span class="tile-t"><b>{t.name}</b><small>{short(t.blurb)}</small></span></a></li>)}
+        <li><button class="tile more" type="button" data-find-kind={kind}><span class="tile-t"><b>All {tools.filter((t) => t.kind === kind && !t.run).length} {({ image: "image", pdf: "PDF", video: "video" })[kind]} tools</b></span></button></li>
       </ul>
-    </section>
+    </section>)}
+  </div>
 
-    <section class="library" aria-labelledby="h-lib">
-      <div class="lib-head">
-        <h2 id="h-lib">All tools</h2>
-        <div class="seg" role="group" aria-label="Show tools for"><button type="button" aria-pressed="true" data-kind="">All</button>{KINDS.map((k) => <button type="button" aria-pressed="false" data-kind={k}>{KIND_NAME[k]}</button>)}</div>
-        <label class="filter"><svg class="ico" aria-hidden="true"><use href="#g-search" /></svg><input type="search" id="lib-filter" placeholder="Filter tools" aria-label="Filter tools" autocomplete="off" /><kbd aria-hidden="true">/</kbd></label>
-      </div>
-      {KINDS.map((kind) => <section class="kind" id={kind === "image" ? "images" : kind} data-kind={kind} aria-labelledby={`h-${kind}`}>
-        <h3 id={`h-${kind}`}>{KIND_NAME[kind]}</h3>
-        <div class="groups">{shelf(kind).map(({ g, items }) => <div class="group">
-          <h4><svg class="ico" aria-hidden="true"><use href={`#g-${g.toLowerCase()}`} /></svg>{g}</h4>
-          <ul class="tiles">{items.map((t) => <li><a class={`tile ${kind}`} href={`/${t.id}`} data-find={`${t.name} ${t.id.replace(/-/g, " ")} ${t.blurb}`.toLowerCase()}><span class="tile-ico" style={`view-transition-name: t-${t.id}`}>{t.run === "convert-image" ? <b aria-hidden="true">{t.id.split("-to-")[1].toUpperCase()}</b> : <svg aria-hidden="true"><use href={`#g-${g.toLowerCase()}`} /></svg>}</span><span class="tile-t"><b>{t.name}</b><small>{short(t.blurb)}</small></span></a></li>)}</ul>
-        </div>)}</div>
-      </section>)}
-      <p class="lib-empty" hidden>No tool matches that. Press <kbd>⌘K</kbd> to search names and descriptions.</p>
-    </section>
-
-    <section class="about" aria-labelledby="h-about">
+  <section class="below about" aria-labelledby="h-about">
+    <div class="wrap">
       <div>
         <h2 id="h-about">What is Lathe?</h2>
         <p>Lathe is a free, open-source set of {n} image, PDF and video tools that run entirely in your web browser. It converts, compresses, edits, redacts, signs and encrypts files on your own device using WebAssembly, so your documents are never sent to a server. There is no account or watermark, and the code is MIT licensed.</p>
@@ -76,6 +56,6 @@ const short = (s: string) => s.split(/(?<=\.)\s/)[0].replace(/\.$/, "");
         <div><dt>Real engines, in a tab</dt><dd>MozJPEG, AVIF, JPEG XL, qpdf and PDF.js run as WebAssembly. Photo edits run on your GPU, so sliders respond as you drag.</dd></div>
         <div><dt>AI that stays local</dt><dd>Background removal, upscaling, OCR and face blur run on your device. A model downloads once, after you agree, then it is cached.</dd></div>
       </dl>
-    </section>
-  </div>
+    </div>
+  </section>
 </Base>

@@ -199,3 +199,9 @@ export const KIND_NAME: Record<Kind, string> = { image: "Images", pdf: "PDF", vi
 export const POPULAR = ["heic-to-jpg", "webp-to-png", "png-to-jpg", "jpg-to-heic", "jpg-to-avif", "svg-to-png"].map((id) => tools.find((t) => t.id === id));
 /** The tools a person can pick from in the rail and the library: general tools by group, with the popular conversions under Convert. */
 export const shelf = (kind: Kind) => GROUPS[kind].map((g) => ({ g, items: [...tools.filter((t) => t.kind === kind && t.group === g && !t.run), ...(kind === "image" && g === "Convert" ? POPULAR : [])] }));
+/** The few tools the home screen shows for each kind. Everything else is one search or one sidebar click away. */
+export const PICKS: Record<Kind, string[]> = {
+  image: ["heic-to-jpg", "compress-image", "convert-image", "resize-image", "crop-image", "adjust-image", "remove-background", "remove-metadata"],
+  pdf: ["merge-pdf", "compress-pdf", "split-pdf", "sign-pdf", "redact-pdf", "scan-to-pdf", "organize-pdf", "protect-pdf"],
+  video: ["trim-video", "convert-video", "extract-audio", "remove-video-metadata"],
+};

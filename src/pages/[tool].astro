@@ -27,14 +27,16 @@ const ld = [
 ];
 ---
 <Base title={title} description={description} jsonld={ld} image={`/og/${t.id}.png`} imageAlt={`${t.name}: runs in your browser, your file is never uploaded`} modified={lastChanged("src/data/tools.ts")} markdown={`/${t.id}.md`} app tool={t} labels={[["Files uploaded", "None. It runs in your browser"], ["Engine", t.tech]]}>
-  <div class="wrap">
-    <div class="head"><span class={`tile-ico ${t.kind}`} style={`view-transition-name: t-${t.id}`}>{t.run === "convert-image" ? <b aria-hidden="true">{t.id.split("-to-")[1].toUpperCase()}</b> : <svg aria-hidden="true"><use href={`#g-${t.group.toLowerCase()}`} /></svg>}</span><div><a class="crumb" href={t.kind === "pdf" ? "/#pdf" : "/#images"}>{t.kind === "pdf" ? "PDF" : "Images"}, {t.group}</a><h1>{t.name}</h1></div><p>{t.blurb}</p></div>
-    <div class:list={["bench", { pdfbench: t.kind === "pdf", videobench: t.kind === "video" }]} id="bench" data-tool={JSON.stringify(t)}>
-      <div class="stage" id="stage"><div class="empty"><svg class="drop-ico" aria-hidden="true"><use href="#g-upload" /></svg><strong>{t.noInput ? "Write on the right, or drop a file here" : `Drop your ${noun}${t.multi ? "s" : ""} here`}</strong><span>or click to choose. It stays on this device.</span><input type="file" accept={t.accepts} multiple={t.multi} aria-label={`Choose ${noun}`} /></div></div>
-      <aside class="panel" id="panel" aria-label="Settings"><noscript><p class="alert">Lathe runs in your browser, so it needs JavaScript.</p></noscript></aside>
-    </div>
-    <div class="notes">
+  <div class:list={["bench", { pdfbench: t.kind === "pdf", videobench: t.kind === "video", noinput: !!t.noInput }]} id="bench" data-tool={JSON.stringify(t)}>
+    <div class="stage" id="stage"><div class="empty"><svg class="drop-ico" aria-hidden="true"><use href="#g-upload" /></svg><strong>{t.noInput ? "Write in the panel, or drop a file here" : `Drop your ${noun}${t.multi ? "s" : ""} here`}</strong><span>or click to choose. It stays on this device.</span><input type="file" accept={t.accepts} multiple={t.multi} aria-label={`Choose ${noun}`} /></div></div>
+    <aside class="panel" id="panel" aria-label="Settings"><noscript><p class="alert">Lathe runs in your browser, so it needs JavaScript.</p></noscript></aside>
+  </div>
+  <section class="below notes" id="about" aria-label={`About ${t.name}`}>
+    <a class="below-close" href="#main">Done</a>
+    <div class="wrap">
       <article>
+        <p class="crumb"><a href={t.kind === "pdf" ? "/#pdf" : t.kind === "video" ? "/#video" : "/#images"}>{t.kind === "pdf" ? "PDF" : t.kind === "video" ? "Video" : "Images"}</a>, {t.group}</p>
+        <p class="lede">{t.blurb}</p>
         {t.guide && <><h2>When to convert {t.name}</h2><p>{t.guide}</p><h3>About {from.toUpperCase()}</h3><p>{FORMAT_FACTS[from]}</p><h3>About {to.toUpperCase()}</h3><p>{FORMAT_FACTS[to]}</p></>}
         <h2>{t.name} at a glance</h2>
         <dl class="facts">{facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
@@ -44,9 +46,11 @@ const ld = [
         <h3>Where are the limits?</h3>
         <p>{guideDoc && <>Read <a href={`/docs/${guideDoc.slug}`}>{guideDoc.title}</a>. </>}See the <a href="/docs/limits">measured limits</a>, or <a href="/docs/verify-privacy">check for yourself</a> that your file stays on your device.</p>
       </article>
-      {nearby.length > 0 && <nav aria-label="Other conversions"><h2>Other conversions</h2><ul>{nearby.map((x) => <li><a href={`/${x.id}`}>{x.name}</a></li>)}</ul></nav>}
-      {related.length > 0 && <nav aria-label="Related tools"><h2>Related tools</h2><ul>{related.map((x) => <li><a href={`/${x.id}`}>{x.name}</a></li>)}</ul></nav>}
+      <div class="notes-side">
+        {nearby.length > 0 && <nav aria-label="Other conversions"><h2>Other conversions</h2><ul>{nearby.map((x) => <li><a href={`/${x.id}`} data-tool>{x.name}</a></li>)}</ul></nav>}
+        {related.length > 0 && <nav aria-label="Related tools"><h2>Related tools</h2><ul>{related.map((x) => <li><a href={`/${x.id}`} data-tool>{x.name}</a></li>)}</ul></nav>}
+      </div>
     </div>
-  </div>
+  </section>
   <script>import "../app/workbench";</script>
 </Base>

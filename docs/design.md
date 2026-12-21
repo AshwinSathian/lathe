@@ -39,3 +39,17 @@ Lathe is a private image, PDF and video workshop that runs entirely in the brows
 ## Done means
 
 Every registered tool runs against a real fixture in an automated browser test and produces a valid output.
+
+## Interface (1.3)
+
+Lathe is laid out as an application window, not a page per tool. The full design, the reviews behind it and the decisions taken are in [superpowers/specs/2026-12-21-native-shell](superpowers/specs/2026-12-21-native-shell/design.md).
+
+| Area | Decision | Why |
+|---|---|---|
+| Window | Every app page is a `100dvh` grid: toolbar, sidebar, stage, inspector. Panes scroll; the window does not | The action button and the file are always on screen |
+| Navigation | Full page loads stay, hidden by prerender and an instant view transition | Per-tool CSP and camera policy need a document load; no router to maintain |
+| Open file | Carried to the next tool through the encrypted hand-off, deleted on arrival | Switching tools does not lose the work |
+| Phone | Stage on top, settings capped below, the action pinned at the bottom edge; the finder is the tool switcher | Thumb reach; one modal list instead of a drawer |
+| Search text | Rendered after the window. In a browser tab it is below the app; installed, it opens from the info button | Search engines still read every tool page |
+| Look | Steel palette, system font for chrome, Bricolage for the name and for reading, flat panes, no grain, glass or glow | Native density; brass is kept for the one live thing on screen |
+| Motion | Tool switches do not animate. Popovers and results settle in; docs cross-fade | Constant actions get no motion |
