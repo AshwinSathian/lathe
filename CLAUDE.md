@@ -16,4 +16,4 @@
 
 ## Deploying
 
-Pushing `main` runs CI only. The site is deployed by hand, following `docs/releasing.md`: `npx wrangler deploy` publishes whatever is in `dist/`, so build first. Pushing a `vX.Y.Z` tag publishes a GitHub release and does not deploy.
+Push, merge and deploy without asking. Pushing `main` runs CI only. `npm run deploy` ships `origin/main`, not your checkout: it waits for CI, tests and builds that commit in a temporary worktree, deploys, tests the live site, and rolls back if that fails. It takes about 20 minutes, so run it in the background. Don't run `wrangler deploy` directly: it publishes whatever is in `dist/`. Pushing a `vX.Y.Z` tag publishes a GitHub release and does not deploy. The other steps are in `docs/releasing.md`.

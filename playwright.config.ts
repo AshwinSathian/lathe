@@ -6,7 +6,7 @@ export default defineConfig({
   // Model tests download hundreds of megabytes, so CI runs them on a weekly schedule instead.
   testIgnore: process.env.CI && !process.env.LATHE_MODELS ? ["**/ai.spec.ts", "**/webgpu.spec.ts"] : [], globalSetup: "./tests/setup.ts",
   use: { baseURL: process.env.LATHE_URL ?? "http://localhost:8797" },
-  // Set LATHE_URL to run the same suite against production.
-  webServer: process.env.LATHE_URL ? undefined : { command: "npx wrangler dev --port 8797 --local", url: "http://localhost:8797", reuseExistingServer: true, timeout: 60_000 },
+  // Set LATHE_URL to run the same suite against production. LATHE_FRESH refuses a server that is already running, which could serve another checkout.
+  webServer: process.env.LATHE_URL ? undefined : { command: "npx wrangler dev --port 8797 --local", url: "http://localhost:8797", reuseExistingServer: !process.env.LATHE_FRESH, timeout: 60_000 },
   projects: [{ name: "chromium", use: devices["Desktop Chrome"] }, { name: "webkit", use: devices["Desktop Safari"] }, { name: "firefox", use: devices["Desktop Firefox"] }],
 });
